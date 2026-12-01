@@ -42,3 +42,7 @@ Fast runs: set `BLACKBREAK_DEBUG_FAST=1` before starting `BlackBreak.exe`
 - [ ] By default a break comes during a Teams/Meet call.
 - [ ] With `Wait with the break while I'm in a call` on, the break waits during a call with the microphone or the camera, and comes after it.
 - [ ] `Microphone in use` off: a call with only the microphone does not hold.
+
+## Usage and limits (planned)
+- [ ] `Usage…` in the tray menu lists today's exes, longest first; counting is off by default.
+- [ ] A limit on `notepad` 2 min: the 1 min notice, then Notepad is minimised and `TIME'S UP` shows 5 s; Explorer and Task Manager are never blocked.

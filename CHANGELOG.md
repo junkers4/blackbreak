@@ -5,6 +5,8 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+- Usage and limits, first part: the rules for time per app, site and page and for daily limits (`usage.js`), the shared cases `spec/usage.json`, requirements REQ-040 to REQ-051 and the design. Nothing is shown yet.
+
 ## [0.4.0] - 2026-11-11
 
 Pixel-art look on every platform: Linux, Windows 10 and 11, Android 8 or newer.

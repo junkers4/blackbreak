@@ -15,6 +15,7 @@ How to run:
 | **WU** Windows unit | `dotnet test windows/Core.Tests` (Menu, CallSettings, Copy, Store, BreakResume, CallUsage) | everywhere; CI |
 | **WE** Windows end-to-end | `windows/test/e2e.ps1` on a real Windows session: synthetic keys and clicks, registry, screenshots | CI `windows` (windows-latest) |
 | **AU** Android controller | the controller cases in **C** (they run against the AArch64 assembler; `:app:testDebugUnitTest` keeps only the text lines) | `make -C core test-aarch64`; CI |
+| **U** shared usage cases | `spec/usage.json` against each port of the usage rules: the JS one (`usage.js`, Linux and the browser extension), later the Windows and Android ports | `make -C linux test` (`linux/test/usage.test.mjs`) |
 | **AI** Android instrumented | `./gradlew :app:connectedDebugAndroidTest` on a device | a connected phone (Pixel 9a, Android 17) |
 
 ## Timing
@@ -70,4 +71,26 @@ How to run:
 |---|---|---|---|---|
 | REQ-030 | The break is a pixel-art Wolfenstein-style screen on warm black (#0D0C0B): a red pixel frame with three pixel-font lines, the middle one ending in a gold second row, the seconds left and a 15-segment progress bar; English, or Slovak when the system is Slovak. | LH "three lines", "the seconds left are shown"; LH pixels | WU Copy; WE SCREEN pixels | AU Copy; AI breakCoversWholeDisplay (texts) |
 
+## Usage and limits
+
+Design: `docs/superpowers/specs/2026-12-01-usage-limits-design.md`. **U** runs today on Linux; entries in
+*italics* are planned tests, not written yet (the glue for these requirements is not built yet). B is the
+browser extension (Firefox, Chromium, Firefox for Android), which counts and blocks websites on every platform.
+
+| REQ | requirement | Linux | Windows | Android | B (browser) |
+|---|---|---|---|---|---|
+| REQ-040 | Time is counted per app while it is in focus (Linux: focused window's app, Windows: foreground exe, Android: foreground package); app ids ignore case; the first update after a start adds nothing. | U "the focused app is counted"; *LH USAGE focus two apps* | *U port; WE USAGE* | *U port; AI usageCountsForegroundApp* | — |
+| REQ-041 | Time is not counted while idle for 60 s or more, across a gap over 5 s (suspend), or while a break or block screen covers the screen. | U "a minute of idle", "a gap over 5 s", "nothing is counted while a break covers" | *U port* | *U port; AU screen off* | U (same rules) |
+| REQ-042 | Web time is counted per site (host without `www.`, every host on its own) and as a web total, from the active tab of the focused window; only http and https. | — | — | — | U "sites: host without www"; *B e2e heartbeat* |
+| REQ-043 | Limit targets: `app:<id>`, `site:<host>` (and its subdomains, not other names ending the same), `page:<host>/<path>` (that path and below, on a segment boundary), `web` (every site). | U "a site limit covers its subdomains, a page limit only its path"; U covers | *U port* | *U port* | U |
+| REQ-044 | A limit is 1 to 1440 minutes a day. At 5 min and 1 min left a notice without input says `<name>: N min left`; a limit under 5 min gives only the 1 min notice. | U "notices at 5 and 1 minute left", "a limit under 5 minutes"; *LH LIMIT notice* | *U port; WE LIMIT notice* | *U port; AI limitNoticeShows* | *B notice* |
+| REQ-045 | A used-up limit blocks its target until midnight with the pixel `TIME'S UP` screen; no button gives more time; a blocked target counts no more time; the strictest covering limit names the screen. | U "notices … then the block", "the strictest of several limits"; *LH LIMIT block* | *U port; WE LIMIT block* | *U port; AI limitCoversBlockedApp* | *B blocked.html before load and on a running tab* |
+| REQ-046 | Decided in advance: a new or lower limit holds at once (blocking at once if today's use is over it); a higher limit or removing one holds from the next day; wrong targets and minutes are refused. | U "lower holds now…", "a new limit over today's use", "wrong targets"; *LH settings show `From tomorrow`* | *U port; WU Limits* | *U port; AU limits* | U; *B options page* |
+| REQ-047 | The day starts at local midnight at zero; the last 30 days are kept; a restart keeps today's use, limits and pending changes and applies what is due. | U "a new day starts at zero", "a restart keeps…", "a restart on a later day…"; U history, state round trip | *U port; WU Store* | *U port; AI usageSurvivesServiceRestart* | U |
+| REQ-048 | The user can always leave: an app's block covers only that app (Android: tap or Back goes home; Linux and Windows: its windows are minimised and the screen shows 5 s, without a grab); a site's block page replaces only that tab. | *LH LIMIT "other windows still take input"* | *WE LIMIT* | *AI blockTapGoesHome* | *B other tabs load* |
+| REQ-049 | Never covered and never offered as a target: a phone call and the dialer, the lock screen, system settings, the launcher or shell, BlackBreak itself. | *LH LIMIT shell not listed* | *WU Limits refused targets* | *AI dialerNeverBlocked* | — |
+| REQ-050 | Counting is off by default (one switch); no limits by default; nothing leaves the device. | *LH DEFAULTS* | *WU defaults* | *AI appScreenDefaults* | *B defaults* |
+| REQ-051 | Today's time per app and site is shown longest first, with the 7-day total, in the pixel look; Slovak texts with accents. | *LH pixels Usage page* | *WE SCREEN Usage* | *AI usageSectionTexts* | *B popup* |
+
 Requirements without an automated test on a platform where they apply: REQ-032 on Windows (manual).
+REQ-040 to REQ-051: the rules are tested by **U**; the tests in italics come with the glue.

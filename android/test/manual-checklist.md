@@ -42,3 +42,10 @@ Test over an ordinary app (Calculator): Settings and the notification shade hide
 - [ ] The call switch is greyed in the warning, the break and while a call holds a break.
 - [ ] With the service off the screen says `BlackBreak is off` and shows the setup button.
 - [ ] Turning the service off in Accessibility settings is impossible during a break (nothing is touchable), and works outside it.
+
+## Usage and limits (planned)
+- [ ] `Usage` on the app screen lists today's apps (needs Usage access); counting is off by default.
+- [ ] A limit on Calculator 2 min: the 1 min notice, then `TIME'S UP` covers Calculator; a tap or Back goes to the home screen; reopening shows it again.
+- [ ] The dialer, Settings, the launcher and BlackBreak are not offered as targets; an incoming call is never covered.
+- [ ] Force stop and reopen: today's minutes and the limits stay.
+- [ ] Firefox for Android with the add-on blocks `site:youtube.com` after its minutes; Chrome can only be limited as an app.

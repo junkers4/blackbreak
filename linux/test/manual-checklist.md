@@ -51,3 +51,10 @@ Settings: the top bar menu, `Settings`.
 - [ ] With `BLACKBREAK_DEBUG_STUCK=1` (the scheduler never leaves the
       break, and the screen gets a wrong end time of about 3600 s) the
       screen still clears 35 s after it appeared.
+
+## Usage and limits (planned; design in `docs/superpowers/specs/2026-12-01-usage-limits-design.md`)
+- [ ] `Count time per app` is off by default; turned on, `Settings → Usage` lists today's apps, longest first.
+- [ ] A minute away from the keyboard adds nothing; a suspend adds nothing.
+- [ ] A limit `app:gnome-mines` 2 min: `Mines: 1 min left` appears without input; at 2 min its window is minimised and `TIME'S UP` shows 5 s; other windows keep working; opening Mines again repeats it.
+- [ ] Raising that limit shows `From tomorrow`; lowering it holds at once.
+- [ ] Firefox with the BlackBreak add-on: `site:youtube.com` 1 min, then a YouTube tab turns into the block page; other tabs load.

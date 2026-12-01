@@ -3,6 +3,11 @@
 Platform-neutral cases that every port (GNOME/JS, Windows/C#, Android/Kotlin)
 runs against its own scheduler. Times are milliseconds unless noted.
 
+## Files
+
+`scenarios.json` and `traces.json` pin the break scheduler; `usage.json` pins the
+usage and limit rules (time per app and site, daily limits).
+
 ## scenarios.json (coarse, seconds, one step per second)
 
 A list of `{name, req, start?, lastPauseDay?, steps, expect}`.
@@ -48,3 +53,32 @@ Events are applied in order. An event has at most one action (`now`, `walk` or
   expecting it before any `do` is invalid.
 
 Reference runner: `linux/test/scheduler.test.mjs`.
+
+## usage.json (usage and limits, milliseconds)
+
+A list of `{name, req, start?, state?, events}`, run against the usage rules
+(`Usage` in `linux/blackbreak@junkers4.github.io/usage.js`).
+- Construct `Usage(start, dayKey, state)`: `start` defaults to 0, `dayKey` is the
+  same as for traces (`floor(ms / 86400000)` as a decimal string), `state` is the
+  saved state from the case or null.
+- Before the first event the runner calls `update` once at `start` with no input.
+
+Events are applied in order; an event has at most one action and may add `expect`.
+- `{"now": t, "app"?, "url"?, "idle"?, "covered"?}`: one `update` at `t`. `app` is
+  the focused app id, `url` the active tab address, `idle` the idle time in ms,
+  `covered` true while a break or block screen covers everything. All default to
+  absent / 0 / false.
+- `{"walk": t, "every"?: 1000, ...inputs}`: `update` at `last+every, last+2*every, ...`
+  below `t`, then at `t`, every one with this event's inputs.
+- `{"set": target, "minutes": n | null, "at": t}`: `setLimit(target, n, t)`, recorded
+  as `result` (`"now"`, `"tomorrow"` or `false`). It does not call `update`.
+
+`expect` keys:
+- `used`, `left`: `{key: ms}`, checked key by key (`left` is null without a limit);
+- `today`, `limits`, `pending`, `history`: the whole object;
+- `notices`: the `{key, leftMs}` list from the updates of this event (empty for `set`);
+- `blocked`: the key that blocks the latest input, or null (after `set`, checked
+  against the latest input again);
+- `result`: the value of the most recent `set`.
+
+Reference runner: `linux/test/usage.test.mjs`.

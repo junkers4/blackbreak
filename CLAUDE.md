@@ -25,3 +25,7 @@
   notification, `Notifier.java`) and the break is a `TYPE_APPLICATION_OVERLAY` window, so the one
   permission is "show over other apps". `BootReceiver` restarts it after boot and updates.
   The rest screen (BreakOverlay) has an eye that looks around and blinks, stars and a drifting horizon.
+- Usage and limits (time per app/site/page, daily limits, `TIME'S UP` block screen): design in
+  `docs/superpowers/specs/2026-12-01-usage-limits-design.md`, REQ-040..051. The rules are
+  `linux/blackbreak@junkers4.github.io/usage.js` (pure JS, shared with the planned browser extension),
+  pinned by `spec/usage.json`; ports to C# and Java must run that file. A lower limit holds now, a higher one tomorrow.
