@@ -104,7 +104,9 @@ jobs:
         if: always()
         with:
           name: break-windows-screenshot
-          path: break-windows.png
+          path: |
+            break-windows.png
+            limit-windows.png
       - uses: actions/upload-artifact@v4
         with:
           name: blackbreak-windows

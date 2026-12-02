@@ -53,6 +53,23 @@ jobs:
           path: linux/dist/blackbreak-linux-gnome-v*.zip
           if-no-files-found: error
 
+  browser:
+    needs: notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: make -C browser test
+      - run: npx --yes web-ext@8 lint --source-dir browser/build-firefox --self-hosted
+      - run: make -C browser pack VERSION="${{ needs.notes.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-browser
+          path: browser/dist/blackbreak-*-v*.zip
+          if-no-files-found: error
+
   windows:
     needs: notes
     runs-on: windows-latest
@@ -113,7 +130,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [notes, linux, windows, android]
+    needs: [notes, linux, browser, windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

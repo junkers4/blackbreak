@@ -5,10 +5,16 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+Usage and limits, and a browser extension for websites.
+
 - Usage and limits: time per app per day and a daily limit per app; at 5 and 1 minute left a notice, then the app is closed with a `TIME'S UP` screen until midnight. A lower limit holds at once, a higher one from tomorrow. Off by default (`Count time per app`).
   - Linux: `Settings → Usage` tab, `Today in apps` in the menu; headless tests with a real app.
   - Android: `Limits` section; the app is sent home and ended; never during a call. Not yet tried on a phone.
-  - The rules once in JS (`usage.js`) and once in Java (`Usage.java`), both pinned by `spec/usage.json`.
+  - Windows: `Count time per app`, `Limits` and `Add a limit` in the tray menu; the app's windows are closed.
+  - Websites: the BlackBreak browser extension for Chrome, Edge, Brave, Firefox and Firefox for Android: time per site, limits per site, page or the whole web, `TIME'S UP` before the site loads.
+  - The rules in JS (`usage.js`, shared by GNOME and the browser), Java and C#, all pinned by `spec/usage.json`.
 
 ## [0.4.0] - 2026-11-11
 

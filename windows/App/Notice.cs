@@ -1,4 +1,5 @@
-// The warning: a small click-through pixel box at the top centre of the primary monitor.
+// The warning, and the limit notices ("Steam: 1 min left"): a small click-through pixel box at the top
+// centre of the primary monitor; row 1 sits under row 0, so both can show at once.
 using System.Runtime.InteropServices;
 
 namespace BlackBreak;
@@ -6,16 +7,18 @@ namespace BlackBreak;
 internal sealed unsafe class Notice : IDisposable
 {
     const string ClassName = "BlackBreak.Notice";
-    static Notice? _cur;
+    static readonly Dictionary<nint, Notice> _all = [];
     static bool _registered;
 
+    readonly int _row;
     string _text = "";
     nint _hwnd;
     int _px = 2;
 
+    public Notice(int row = 0) => _row = row;
+
     public void Show(string text)
     {
-        _cur = this;
         _text = text;
         if (!_registered)
         {
@@ -29,11 +32,12 @@ internal sealed unsafe class Notice : IDisposable
             _hwnd = Native.CreateWindowExW(Native.WS_EX_LAYERED | Native.WS_EX_TRANSPARENT | Native.WS_EX_TOPMOST |
                 Native.WS_EX_NOACTIVATE | Native.WS_EX_TOOLWINDOW, ClassName, null, Native.WS_POPUP, 0, 0, 10, 10, 0, 0, Native.Instance, 0);
             Native.SetLayeredWindowAttributes(_hwnd, 0, 245, Native.LWA_ALPHA);
+            _all[_hwnd] = this;
         }
         var w = PixelArt.TextWidth(text, _px) + _px * 10;
         var h = PixelArt.Rows * _px + _px * 8;
         var x = (Native.GetSystemMetrics(Native.SM_CXSCREEN) - w) / 2;
-        var y = (int)(24 * scale);
+        var y = (int)(24 * scale) + _row * (h + (int)(8 * scale));
         Native.SetWindowPos(_hwnd, Native.HWND_TOPMOST, x, y, w, h, Native.SWP_NOACTIVATE | Native.SWP_SHOWWINDOW);
         Native.InvalidateRect(_hwnd, null, 1);
     }
@@ -45,7 +49,11 @@ internal sealed unsafe class Notice : IDisposable
 
     public void Dispose()
     {
-        if (_hwnd != 0) Native.DestroyWindow(_hwnd);
+        if (_hwnd != 0)
+        {
+            _all.Remove(_hwnd);
+            Native.DestroyWindow(_hwnd);
+        }
         _hwnd = 0;
     }
 
@@ -64,9 +72,9 @@ internal sealed unsafe class Notice : IDisposable
     [UnmanagedCallersOnly]
     static nint WndProc(nint hwnd, uint msg, nint w, nint l)
     {
-        if (msg == Native.WM_PAINT && _cur != null)
+        if (msg == Native.WM_PAINT && _all.TryGetValue(hwnd, out var n))
         {
-            _cur.Paint(hwnd);
+            n.Paint(hwnd);
             return 0;
         }
         return Native.DefWindowProcW(hwnd, msg, w, l);

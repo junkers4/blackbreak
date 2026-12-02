@@ -2,8 +2,8 @@
 
 Date: 2026-12-01
 Status: approved by the owner 2026-12-02 (close the app, on the phone too; a daily limit only; the rest
-as proposed). Linux built and tested; Android written, not yet run on the phone; Windows and the browser
-extension next.
+as proposed). Linux and the browser extension built and tested; Windows built, its rules and menu tested
+here, its end-to-end run in CI; Android written and compiled, not yet run on the phone.
 
 ## Intent
 
@@ -75,8 +75,11 @@ somewhere else, only not into the blocked target. Opening it again closes it aga
   closed during a phone or VoIP call; the block waits until the call ends. Never a target: the default dialer,
   the phone and call services, Settings, System UI, the permission screens, the home screen apps, BlackBreak.
   Code: `Limits.java`, `BlockOverlay.java`, `Usage.java` (the rules), `Json.java` (the saved state).
-- **Windows (next):** the windows of a blocked exe get `WM_CLOSE`, the block screen shows for 5 s on that
-  monitor. Never a target: Explorer's shell, Task Manager, the lock screen, BlackBreak.
+- **Windows (done, end-to-end in CI):** the exe of the foreground window is counted (`steam.exe` → `steam`,
+  named by its file description); every visible window of a used-up app gets `WM_CLOSE` and `BlockScreen`
+  shows on that monitor for 5 s, topmost, without taking focus. Never during a break. Never a target:
+  Explorer, Task Manager, the lock and sign-in screens, UAC, Settings, the search and start hosts, BlackBreak
+  (`LimitsMenu.Never`). Code: `App/Foreground.cs`, `App/BlockScreen.cs`, `Core/Usage.cs`, `Core/LimitsMenu.cs`.
 - **Websites:** the browser extension (below) replaces the tab with its own block page before the site loads,
   and swaps a tab that runs out while open. Other tabs keep working.
 
@@ -89,10 +92,16 @@ Chromium browsers (Chrome, Edge, Brave), and for Firefox on Android, which runs 
 - A content script sends a heartbeat every second while its page is visible and its window has focus
   (`document.visibilityState`, `document.hasFocus()`); the service worker feeds it to the same `usage.js`
   (`url` instead of `app`) and saves the state in `storage.local`. Idle comes from `chrome.idle` (60 s).
-- `webNavigation.onBeforeNavigate` sends a blocked address to `blocked.html` before it loads; a heartbeat that
-  answers "blocked" does the same for a tab that runs out while open.
-- Web limits are set on the extension's options page, in the pixel look, with the same rules (lower now, higher
-  tomorrow).
+- `webNavigation.onBeforeNavigate` sends a blocked address to `blocked.html` before it loads (`blockedAt`:
+  nothing counted, the day rolled first); when a heartbeat runs a site out, the background switches that tab
+  to `blocked.html` (a web page may not open an extension page itself).
+- The notices are drawn in the GNOME extension's pixel font: the build makes a plain-script copy (`font.js`)
+  that loads with the content script, so no extension file is exposed to web pages.
+- One source, two manifests: `build/` for Chromium (a service worker), `build-firefox/` for Firefox (an event
+  page from `scripts`, its add-on id, "collects no data"). `web-ext lint` passes clean.
+- Web limits are set on the extension's options page (also the toolbar popup), in the pixel look: a switch
+  `Count time on websites` (off by default), `youtube.com`, `youtube.com/shorts` or `web` with the minutes,
+  the limits with `Remove`, and today's sites with the web total.
 - The same `usage.js` file runs in the GNOME extension and in the browser extension; Windows (C#) and Android
   (Java) port it and run `spec/usage.json`, as the scheduler ports run `spec/scenarios.json`.
 
@@ -110,7 +119,8 @@ Limits of this approach, accepted:
   limits (with today's use and what holds from tomorrow, `Remove`) and today's apps, longest first. The top bar
   menu shows `Today in apps: 2 h 10 min`. The settings window sends changes as `usage-requests`; the extension
   applies them with the rules and writes `usage-state` back.
-- Windows: a `Usage…` item in the tray menu opens a small pixel window with the same list and limits.
+- Windows: the tray menu: `Count time per app`, `Today in apps: …`, `Limits` (a click removes one from
+  tomorrow) and `Add a limit` (the apps used today, longest first, each with 15 min to 3 hours a day).
 - Android: a `Limits` section on the app screen: `Count time per app`, today's top five apps, the limits (a tap
   removes one from tomorrow), `Add a limit` (an app, then 15 min, 30 min, 1, 2 or 3 hours a day).
 - Browser: the extension's popup shows today per site; its options page holds the web limits.
@@ -127,12 +137,14 @@ extension) gets headless and instrumented tests as the scheduler glue has, plus 
 ## Order of work
 
 1. Core rules and shared cases (`usage.js`, `spec/usage.json`): done.
-2. Linux: counting the focused app, the `Usage` tab, notices, closing and the block screen: done, headless
-   tests in `linux/test/headless/session-limits.sh`.
+2. Linux: done, headless tests in `linux/test/headless/session-limits.sh`.
 3. Android: `Usage.java` (runs `spec/usage.json` in `android/test/usage-spec.sh`), counting, the `Limits`
    section, closing: written and compiled; still to run on the Pixel (manual checklist, then instrumented tests).
-4. The browser extension (Firefox first, then Chromium), sharing `usage.js`.
-5. Windows.
+4. The browser extension: done for Chromium (end-to-end in Chromium under Xvfb) and Firefox (built and linted;
+   still to try in Firefox and Firefox for Android by hand).
+5. Windows: done; `Usage.cs` runs `spec/usage.json` in `dotnet test`; the LIMITS section of `e2e.ps1` runs
+   in CI on Windows.
+6. Later: native messaging, so the desktop apps show web time too and notice a browser without the extension.
 
 ## Decisions (owner, 2026-12-02)
 

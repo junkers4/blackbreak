@@ -78,21 +78,28 @@ other apps; it starts again after a restart. A phone call always waits.
 
 ## Usage and limits
 
-How long each app is in use today, and a daily limit per app. Off until `Count time per app` is on. At 5 and
-1 minute left a small notice; when the minutes are used up the app is closed and a pixel `TIME'S UP` screen
-shows for 5 seconds; opening it again closes it again until midnight. There is no "more time" button: a lower
-limit holds at once, a higher one or removing one from tomorrow. The day's pause does not pause limits.
+How long each app and each website is in use today, and a daily limit per app, site (`youtube.com`), page
+(`youtube.com/shorts`) or the whole web. Off until you turn counting on. At 5 and 1 minute left a small notice;
+when the minutes are used up the app is closed (or the site's tab turns into a pixel `TIME'S UP` page) until
+midnight. There is no "more time" button: a lower limit holds at once, a higher one or removing one from
+tomorrow. The day's pause does not pause limits. Nothing leaves the device.
 
 <p>
-<img src="docs/images/linux-limit.png" height="220" alt="TIME'S UP after a used-up app was closed">
-<img src="docs/images/linux-usage.png" height="220" alt="Settings, the Usage tab">
+<img src="docs/images/linux-limit.png" height="200" alt="TIME'S UP after a used-up app was closed">
+<img src="docs/images/linux-usage.png" height="200" alt="Settings, the Usage tab">
+<img src="docs/images/browser-options.png" height="200" alt="The browser extension's options">
 </p>
 
 - **Linux:** `Settings → Usage`. The app's windows are closed; the shell and GNOME Settings never are.
+- **Windows:** the tray menu: `Count time per app`, `Limits`, `Add a limit` (the apps used today). The app's
+  windows are closed; Explorer, Task Manager and the sign-in screens never are.
 - **Android:** the `Limits` section (needs Usage access). The phone goes to the home screen and the app is ended;
   nothing is closed during a call, and the dialer, Settings and the home screen can never get a limit.
   *Written, not yet tried on a phone.*
-- **Windows** and **websites** (a small BlackBreak browser extension for Firefox and Chromium) come next.
+- **Websites:** the BlackBreak browser extension, `blackbreak-chromium-vX.Y.Z.zip` for Chrome, Edge and Brave
+  (unzip, `chrome://extensions`, Developer mode, `Load unpacked`) and `blackbreak-firefox-vX.Y.Z.zip` for
+  Firefox and Firefox for Android (release Firefox installs only signed add-ons: until it is signed, load it in
+  `about:debugging` or use Firefox Developer Edition). Chrome on Android runs no extensions; limit it as an app.
 
 Design: `docs/superpowers/specs/2026-12-01-usage-limits-design.md`.
 
@@ -112,6 +119,7 @@ Versions follow SemVer; release notes come from `CHANGELOG.md`.
     make -C linux test-all        # scheduler, detector and headless GNOME tests
     android/build.sh debug        # APK from smali + Java, no Gradle
     dotnet test windows/Core.Tests
+    make -C browser test test-e2e  # the browser extension (Chromium under Xvfb)
 
 The timing rules are written once in assembler (`core/`) and pinned by `spec/`; requirements and their tests are in
 `docs/requirements.md`.

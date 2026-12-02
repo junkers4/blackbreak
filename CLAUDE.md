@@ -27,9 +27,16 @@
   The rest screen (BreakOverlay) has an eye that looks around and blinks, stars and a drifting horizon.
 - Usage and limits (time per app/site/page, daily limits, `TIME'S UP` block screen): design in
   `docs/superpowers/specs/2026-12-01-usage-limits-design.md`, REQ-040..051. The rules are
-  `linux/blackbreak@junkers4.github.io/usage.js` (pure JS, shared with the planned browser extension),
+  `linux/blackbreak@junkers4.github.io/usage.js` (pure JS, shared with the browser extension),
   pinned by `spec/usage.json`; ports must run that file (Java: `android/test/usage-spec.sh`). A lower limit holds
   now, a higher one tomorrow; a used-up app is closed (owner's decision), daily limits only.
   Linux glue: `limits.js` + `block.js`; settings send `usage-requests`, the shell writes `usage-state`.
   Headless session C (`BB_ONLY=limits` runs only it) leaves `/tmp/bbt/limit-linux.png` and `usage-prefs-linux.png`.
   Android glue: `Limits.java` (called from `Options.mode` each tick), `BlockOverlay.java`, `Json.java`.
+  Windows: `Core/Usage.cs` + `Core/LimitsMenu.cs` (tested by `dotnet test`, after `make -C core windows`),
+  glue `App/Foreground.cs`, `App/BlockScreen.cs`, the tray menu; LIMITS section in `windows/test/e2e.ps1`.
+- Browser extension: `browser/src` (MV3); `make -C browser build` copies in `usage.js` and the pixel font
+  (`font.js` is its plain-script copy for the page notices) and writes `build/` (Chromium) and
+  `build-firefox/`. `make -C browser test-e2e` runs Chromium with it under Xvfb; youtube.com cannot be faked
+  there (HTTPS-only list), the test uses `*.example` hosts. Playwright pages are windows with focus emulated:
+  hidden-tab checks need a real second tab and `Emulation.setFocusEmulationEnabled` off.

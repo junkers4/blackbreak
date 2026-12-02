@@ -176,6 +176,42 @@ Remove-Item (Join-Path $dir 'settings.json') -ErrorAction SilentlyContinue
 Stop-All
 
 # ---------------------------------------------------------------------------
+Write-Host 'LIMITS: a used-up app is closed and TIME''S UP shows; the shell never gets a limit (REQ-040, REQ-045, REQ-047, REQ-049)'
+Stop-All
+$day = (Get-Date).ToString('yyyy-MM-dd')
+[IO.File]::WriteAllText((Join-Path $dir 'settings.json'), '{"callExemption": false, "exemptMic": true, "exemptCamera": true, "lastPauseDay": null, "usageOn": true}')
+[IO.File]::WriteAllText((Join-Path $dir 'usage.json'), '{"day": "' + $day + '", "used": {"app:notepad": 54000}, "history": {}, "limits": {"app:notepad": 1, "app:explorer": 1}, "pending": {}}')
+Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Process notepad
+Check (Wait-Until 15 { Get-Process notepad -ErrorAction SilentlyContinue }) 'Notepad runs'
+$shell = New-Object -ComObject WScript.Shell
+$limitLog = Join-Path $env:TEMP "limits-$([guid]::NewGuid()).log"
+$bb = Start-Process $Exe -ArgumentList '--smoke', '40', $limitLog -PassThru
+for ($i = 0; $i -lt 20 -and -not ((Get-Content $limitLog -ErrorAction SilentlyContinue) -match 'usage closed'); $i++) {
+    $null = $shell.AppActivate((Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1).Id)
+    Start-Sleep -Milliseconds 700
+}
+Check (Wait-Until 20 { (Get-Content $limitLog -ErrorAction SilentlyContinue) -contains 'usage closed notepad' }) 'Notepad in front at its limit is closed'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+$shot = New-Object System.Drawing.Bitmap $vs.Width, $vs.Height
+[System.Drawing.Graphics]::FromImage($shot).CopyFromScreen($vs.Left, $vs.Top, 0, 0, $shot.Size)
+$shot.Save((Join-Path (Get-Location) 'limit-windows.png'))
+$px = $shot.GetPixel(3, 3)
+Check ([Math]::Abs($px.R - 0x0D) -le 2 -and [Math]::Abs($px.G - 0x0C) -le 2) "TIME'S UP covers the monitor (corner $($px.R),$($px.G),$($px.B))"
+Check (Wait-Until 10 { -not (Get-Process notepad -ErrorAction SilentlyContinue) }) 'its process ends'
+Start-Process notepad
+for ($i = 0; $i -lt 10; $i++) { $null = $shell.AppActivate((Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1).Id); Start-Sleep -Milliseconds 700 }
+Check (Wait-Until 15 { -not (Get-Process notepad -ErrorAction SilentlyContinue) }) 'opened again, it is closed again'
+$bb | Wait-Process -Timeout 60 -ErrorAction SilentlyContinue
+$saved = Get-Content (Join-Path $dir 'usage.json') -Raw | ConvertFrom-Json
+Check ($saved.used.'app:notepad' -ge 60000) "today's use is saved ($($saved.used.'app:notepad') ms)"
+Check ($null -eq $saved.limits.'app:explorer') 'the shell (explorer) has no limit'
+Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+Remove-Item (Join-Path $dir 'usage.json'), (Join-Path $dir 'settings.json') -ErrorAction SilentlyContinue
+Stop-All
+
+# ---------------------------------------------------------------------------
 Write-Host 'SCREEN: warm black with light text (REQ-003, REQ-030)'
 $p = Start-Process $Exe -ArgumentList '--test-preview', '10' -PassThru
 Start-Sleep -Seconds 3
