@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "BlackBreak",
+  "version": "0.0.0",
+  "description": "How long each website is open today, and a daily limit per site, page or the whole web. Nothing leaves the browser.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "webNavigation",
+    "idle"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "font.js",
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_popup": "options.html",
+    "default_title": "BlackBreak"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

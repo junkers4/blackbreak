@@ -24,7 +24,7 @@ function run(sc) {
     step(start, {});
     sc.events.forEach((ev, i) => {
         const where = `${sc.name} #${i}`;
-        const actions = ['now', 'walk', 'set'].filter(k => ev[k] !== undefined);
+        const actions = ['now', 'walk', 'set', 'check'].filter(k => ev[k] !== undefined);
         assert.ok(actions.length <= 1, `${where}: more than one action`);
         notices = [];
         if (ev.now !== undefined)
@@ -38,6 +38,9 @@ function run(sc) {
             assert.ok(ev.at !== undefined && ev.minutes !== undefined, `${where}: set needs at and minutes`);
             result = u.setLimit(ev.set, ev.minutes, ev.at);
             blocked = u.blockedBy();
+        } else if (ev.check !== undefined) {
+            assert.ok(ev.at !== undefined, `${where}: check needs at`);
+            blocked = u.blockedAt({app: ev.check.app ?? null, url: ev.check.url ?? null}, ev.at);
         }
         for (const [k, v] of Object.entries(ev.expect ?? {})) {
             if (k === 'used')

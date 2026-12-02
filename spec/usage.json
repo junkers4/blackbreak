@@ -180,5 +180,20 @@
       { "set": "APP:io.github.junkers4.blackbreak", "minutes": 10, "at": 0, "expect": { "result": false } },
       { "walk": 400000, "app": "org.gnome.Settings", "expect": { "blocked": null, "used": { "app:org.gnome.settings": 400000 } } }
     ]
+  },
+  {
+    "name": "a check before a page loads counts nothing and lets a block end at midnight",
+    "req": ["REQ-045", "REQ-047"],
+    "start": 86339999,
+    "events": [
+      { "set": "site:youtube.com", "minutes": 1, "at": 86339999 },
+      { "walk": 86398999, "url": "https://youtube.com/" },
+      { "walk": 86399499, "every": 500, "url": "https://youtube.com/", "expect": { "used": { "site:youtube.com": 59500 } } },
+      { "check": { "url": "https://m.youtube.com/x" }, "at": 86399499, "expect": { "blocked": null, "used": { "site:youtube.com": 59500 } } },
+      { "now": 86399999, "url": "https://youtube.com/", "expect": { "blocked": "site:youtube.com" } },
+      { "check": { "url": "https://m.youtube.com/x" }, "at": 86399999, "expect": { "blocked": "site:youtube.com" } },
+      { "check": { "url": "https://example.org/" }, "at": 86399999, "expect": { "blocked": null } },
+      { "check": { "url": "https://m.youtube.com/x" }, "at": 86400000, "expect": { "blocked": null, "today": {} } }
+    ]
   }
 ]

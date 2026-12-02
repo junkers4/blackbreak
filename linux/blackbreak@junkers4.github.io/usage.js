@@ -132,6 +132,12 @@ export class Usage {
         return best;
     }
 
+    /** The same, for an input that is not counted (a page about to load), with the day rolled to now first. */
+    blockedAt(input, nowMs) {
+        this._rollDay(this._dayKey(nowMs));
+        return this.blockedBy(input);
+    }
+
     /**
      * Decided in advance, never in the moment: a new or lower limit holds at once; a higher limit
      * or removing one (minutes null) holds from the next day. Returns 'now', 'tomorrow' or false.

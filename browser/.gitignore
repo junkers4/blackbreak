@@ -1,0 +1,4 @@
+build/
+build-firefox/
+dist/
+node_modules/

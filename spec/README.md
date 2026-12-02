@@ -73,6 +73,8 @@ Events are applied in order; an event has at most one action and may add `expect
   below `t`, then at `t`, every one with this event's inputs.
 - `{"set": target, "minutes": n | null, "at": t}`: `setLimit(target, n, t)`, recorded
   as `result` (`"now"`, `"tomorrow"` or `false`). It does not call `update`.
+- `{"check": {"app"?, "url"?}, "at": t}`: `blockedAt(input, t)`, a page about to load:
+  the day is rolled to `t`, nothing is counted; its key (or null) becomes `blocked`.
 
 `expect` keys:
 - `used`, `left`: `{key: ms}`, checked key by key (`left` is null without a limit);

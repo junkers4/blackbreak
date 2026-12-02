@@ -78,6 +78,9 @@ public final class UsageSpec {
                 }
                 r.haveResult = true;
                 r.blocked = r.u.blockedBy();
+            } else if (ev.containsKey("check")) {
+                Map<String, Object> in = (Map<String, Object>) ev.get("check");
+                r.blocked = r.u.blockedAt((String) in.get("app"), (String) in.get("url"), num(ev.get("at")));
             }
             Map<String, Object> ex = (Map<String, Object>) ev.getOrDefault("expect", new LinkedHashMap<>());
             for (Map.Entry<String, Object> e : ex.entrySet()) {

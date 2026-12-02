@@ -243,6 +243,12 @@ public final class Usage {
         return best;
     }
 
+    /** The same, for an input that is not counted (a page about to load), with the day rolled to now first. */
+    public String blockedAt(String app, String url, long now) {
+        rollDay(dayKey.of(now));
+        return blockedBy(app, url);
+    }
+
     /** "now", "tomorrow", or null when the target or the minutes are refused. minutes null removes. */
     public String setLimit(String text, Long minutes, long now) {
         String key = targetKey(text);

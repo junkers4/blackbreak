@@ -15,6 +15,28 @@ jobs:
           node-version: 24
       - run: make -C linux test
 
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Playwright and its Chromium
+        run: |
+          npm install --no-save --prefix browser playwright
+          npx --prefix browser playwright install --with-deps chromium
+      - run: make -C browser test
+      - name: The extension in Chromium under Xvfb
+        run: NODE_PATH=browser/node_modules make -C browser test-e2e
+      - name: Mozilla's add-on checker (Firefox build)
+        run: npx --yes web-ext@8 lint --source-dir browser/build-firefox --self-hosted
+      - run: make -C browser pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blackbreak-browser
+          path: browser/dist/*.zip
+
   core-asm:
     runs-on: ubuntu-latest
     steps:
