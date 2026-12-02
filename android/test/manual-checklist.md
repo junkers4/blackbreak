@@ -43,9 +43,14 @@ Test over an ordinary app (Calculator): Settings and the notification shade hide
 - [ ] With the service off the screen says `BlackBreak is off` and shows the setup button.
 - [ ] Turning the service off in Accessibility settings is impossible during a break (nothing is touchable), and works outside it.
 
-## Usage and limits (planned)
-- [ ] `Usage` on the app screen lists today's apps (needs Usage access); counting is off by default.
-- [ ] A limit on Calculator 2 min: the 1 min notice, then `TIME'S UP` covers Calculator; a tap or Back goes to the home screen; reopening shows it again.
-- [ ] The dialer, Settings, the launcher and BlackBreak are not offered as targets; an incoming call is never covered.
+## Usage and limits
+- [ ] `Count time per app` (section `Limits`) is off by default; turned on without Usage access, `Allow usage access` shows.
+- [ ] `Today:` lists the apps used, longest first.
+- [ ] `Add a limit` → Calculator → `15 min a day`: `The limit holds now.`; the row says `Calculator: 15 min a day, used …`.
+- [ ] Calculator at its limit (or a 15 min limit with 14 min used): `Calculator: 1 min left`, then the home screen, `TIME'S UP` for 5 s (a tap removes it), and Calculator is gone from Recents' process (it starts fresh).
+- [ ] Opening Calculator again: closed again at once.
+- [ ] `30 min a day` on Calculator after the 15: `… 30 min from tomorrow`; tapping the limit: `no limit from tomorrow`.
+- [ ] The dialer, Settings and the launcher are not in the `Add a limit` list.
+- [ ] A WhatsApp call with WhatsApp at its limit: nothing closes during the call; it closes after the call.
 - [ ] Force stop and reopen: today's minutes and the limits stay.
 - [ ] Firefox for Android with the add-on blocks `site:youtube.com` after its minutes; Chrome can only be limited as an app.

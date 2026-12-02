@@ -45,4 +45,4 @@ Fast runs: set `BLACKBREAK_DEBUG_FAST=1` before starting `BlackBreak.exe`
 
 ## Usage and limits (planned)
 - [ ] `Usage…` in the tray menu lists today's exes, longest first; counting is off by default.
-- [ ] A limit on `notepad` 2 min: the 1 min notice, then Notepad is minimised and `TIME'S UP` shows 5 s; Explorer and Task Manager are never blocked.
+- [ ] A limit on `notepad` 2 min: the 1 min notice, then Notepad is closed and `TIME'S UP` shows 5 s; Explorer and Task Manager are never blocked.

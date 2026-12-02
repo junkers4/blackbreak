@@ -1,7 +1,9 @@
 # BlackBreak: usage and limits (design)
 
 Date: 2026-12-01
-Status: draft. The owner asked for it; the open points at the end need the owner's answer.
+Status: approved by the owner 2026-12-02 (close the app, on the phone too; a daily limit only; the rest
+as proposed). Linux built and tested; Android written, not yet run on the phone; Windows and the browser
+extension next.
 
 ## Intent
 
@@ -48,7 +50,8 @@ A limit is a target and minutes per day (1 to 1440):
 - **Decided in advance:** a new limit, or a lower one, holds at once, also when today's use is already over it
   (then it blocks at once). A higher limit, or removing one, holds from the next day. The app screen shows
   `From tomorrow: 60 min` next to such a limit.
-- **The pause** (once a day, for the breaks) does not pause limits. *(Designer's call; see open points.)*
+- **The pause** (once a day, for the breaks) does not pause limits.
+- **Only a daily limit** (owner's decision): no weekly cap, no weekday or weekend limits.
 
 ## The block screen
 
@@ -58,18 +61,22 @@ The same pixel look as the break (red frame, 5x7 font, warm black, gold and whit
     YouTube: 30 min today  /  YouTube: dnes 30 min
     Back tomorrow.         /  Zajtra znova.
 
-It never takes the whole device hostage: the user can always go somewhere else, only not into the blocked
-target.
+**The app is closed (owner's decision).** It never takes the whole device hostage: the user can always go
+somewhere else, only not into the blocked target. Opening it again closes it again.
 
-- **Android:** while a blocked app is in the foreground, a `TYPE_APPLICATION_OVERLAY` window (the break's
-  permission, no new one) covers the screen with the block screen. A tap or Back sends the user to the home screen
-  and the overlay goes; opening the app again shows it again. Never covered, never offered as a target: the
-  dialer and a phone call, the lock screen, system Settings, the launcher, BlackBreak itself.
-- **Linux (GNOME):** when a blocked app gets focus, its windows are minimised and the block screen is shown in
-  the middle of that monitor for 5 s (no grab: other windows stay usable). Never a target: GNOME Shell,
-  Settings, the lock screen, BlackBreak.
-- **Windows:** the same as Linux: the foreground window of a blocked exe is minimised, the block screen shows
-  for 5 s on that monitor. Never a target: Explorer's shell, Task Manager, the lock screen, BlackBreak.
+- **Linux (GNOME, done):** when a blocked app is in focus, every window of it is asked to close
+  (`Meta.Window.delete`, as the window's close button) and the block screen shows on that monitor for 5 s,
+  without a grab: other windows, Alt+Tab and the keyboard keep working. An app that is still in focus 3 s later
+  (a "save changes?" dialog) is closed again. Never a target: GNOME Settings, the Extensions app, the shell.
+  Code: `limits.js` (counting and closing), `block.js` (the screen), `usage.js` (the rules).
+- **Android (written, not yet run on the phone):** the service sends the user to the home screen, the block
+  screen (`BlockOverlay`, a `TYPE_APPLICATION_OVERLAY` window, the break's permission) shows for 5 s or until a
+  tap, and 1.5 s later the app's process is ended (`killBackgroundProcesses`, a normal permission). Nothing is
+  closed during a phone or VoIP call; the block waits until the call ends. Never a target: the default dialer,
+  the phone and call services, Settings, System UI, the permission screens, the home screen apps, BlackBreak.
+  Code: `Limits.java`, `BlockOverlay.java`, `Usage.java` (the rules), `Json.java` (the saved state).
+- **Windows (next):** the windows of a blocked exe get `WM_CLOSE`, the block screen shows for 5 s on that
+  monitor. Never a target: Explorer's shell, Task Manager, the lock screen, BlackBreak.
 - **Websites:** the browser extension (below) replaces the tab with its own block page before the site loads,
   and swaps a tab that runs out while open. Other tabs keep working.
 
@@ -99,10 +106,13 @@ Limits of this approach, accepted:
 
 ## Where it is set and seen
 
-- Linux: `Settings` gets a `Usage` page: today per app and site, longest first, the 7-day total, and the limits
-  (add: target and minutes; remove). The top bar menu shows `Today: 2 h 10 min on screen`.
+- Linux: `Settings` has a `Usage` tab: `Count time per app`, minutes for a new limit and `Choose app...`, the
+  limits (with today's use and what holds from tomorrow, `Remove`) and today's apps, longest first. The top bar
+  menu shows `Today in apps: 2 h 10 min`. The settings window sends changes as `usage-requests`; the extension
+  applies them with the rules and writes `usage-state` back.
 - Windows: a `Usage…` item in the tray menu opens a small pixel window with the same list and limits.
-- Android: a `Usage` section on the app screen: today per app, and the limits, the app picker of `Apps.java`.
+- Android: a `Limits` section on the app screen: `Count time per app`, today's top five apps, the limits (a tap
+  removes one from tomorrow), `Add a limit` (an app, then 15 min, 30 min, 1, 2 or 3 hours a day).
 - Browser: the extension's popup shows today per site; its options page holds the web limits.
 - Off by default: a `Count time per app` switch turns counting on (Android also needs Usage access, which the
   apps a break never covers already ask for). No limits by default.
@@ -111,23 +121,23 @@ Limits of this approach, accepted:
 
 `docs/requirements.md`, section "Usage and limits" (REQ-040 to REQ-051). The counting and limit rules are pure
 logic in `linux/blackbreak@junkers4.github.io/usage.js`, pinned by `spec/usage.json` (format in `spec/README.md`)
-and `linux/test/usage.test.mjs` (`make -C linux test`). The glue (focus tracking, minimising, the overlay, the
+and `linux/test/usage.test.mjs` (`make -C linux test`). The glue (focus tracking, closing, the overlay, the
 extension) gets headless and instrumented tests as the scheduler glue has, plus the manual checklists.
 
 ## Order of work
 
 1. Core rules and shared cases (`usage.js`, `spec/usage.json`): done.
-2. Linux: counting the focused app, the `Usage` settings page, notices, minimise and block screen; headless tests.
-3. The browser extension (Firefox first, then Chromium), sharing `usage.js`.
-4. Android: counting from the usage events, the `Usage` section, the block overlay.
+2. Linux: counting the focused app, the `Usage` tab, notices, closing and the block screen: done, headless
+   tests in `linux/test/headless/session-limits.sh`.
+3. Android: `Usage.java` (runs `spec/usage.json` in `android/test/usage-spec.sh`), counting, the `Limits`
+   section, closing: written and compiled; still to run on the Pixel (manual checklist, then instrumented tests).
+4. The browser extension (Firefox first, then Chromium), sharing `usage.js`.
 5. Windows.
 
-## Open points for the owner
+## Decisions (owner, 2026-12-02)
 
-1. Counting off by default with one switch, or on from the start?
-2. Should the day's pause also pause the limits? (Proposed: no.)
-3. Block on Linux and Windows: minimise and a 5 s screen (proposed), or close the window, or cover it until the
-   user switches away?
-4. Is a weekly cap needed, or different limits on weekdays and weekends? (Not in this draft.)
-5. Should the browser extension get native messaging now, so the desktop app shows web time too and notices a
-   browser without it?
+1. Counting is off by default, one switch turns it on. *(proposed, accepted)*
+2. The day's pause does not pause the limits. *(proposed, accepted)*
+3. A used-up app is closed, on Linux, Windows and the phone.
+4. Only a daily limit.
+5. Native messaging between the browser extension and the desktop app comes later.

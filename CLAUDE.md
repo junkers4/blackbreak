@@ -28,4 +28,8 @@
 - Usage and limits (time per app/site/page, daily limits, `TIME'S UP` block screen): design in
   `docs/superpowers/specs/2026-12-01-usage-limits-design.md`, REQ-040..051. The rules are
   `linux/blackbreak@junkers4.github.io/usage.js` (pure JS, shared with the planned browser extension),
-  pinned by `spec/usage.json`; ports to C# and Java must run that file. A lower limit holds now, a higher one tomorrow.
+  pinned by `spec/usage.json`; ports must run that file (Java: `android/test/usage-spec.sh`). A lower limit holds
+  now, a higher one tomorrow; a used-up app is closed (owner's decision), daily limits only.
+  Linux glue: `limits.js` + `block.js`; settings send `usage-requests`, the shell writes `usage-state`.
+  Headless session C (`BB_ONLY=limits` runs only it) leaves `/tmp/bbt/limit-linux.png` and `usage-prefs-linux.png`.
+  Android glue: `Limits.java` (called from `Options.mode` each tick), `BlockOverlay.java`, `Json.java`.

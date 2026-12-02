@@ -26,7 +26,9 @@ public final class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Item status, setup, cancel, call, media, apps, usage, test, today;
-    private LinearLayout appList;
+    private LinearLayout appList, limitList, pickList, minuteList;
+    private Item countSwitch, todayUse, addLimit, limitNote;
+    private String limitsShown = "", pickedPkg;
     private final List<Item> appRows = new ArrayList<>();
     private final List<Item> toggles = new ArrayList<>();
     private final List<Item> pauses = new ArrayList<>();
@@ -132,6 +134,8 @@ public final class MainActivity extends Activity {
         column.addView(usage, lp(gap / 2));
         column.addView(new Item(this, "While a chosen app is on screen, the break waits for it and never covers it. Good for navigation.", Pixel.DIM, Item.PLAIN), lp(gap));
 
+        limitsSection(column, gap);
+
         column.addView(new Item(this, "Reminders", Pixel.GOLD, Item.HEAD), lp(gap / 2));
         column.addView(toggle(Options.WARNING, "Show Break in 10 s before a break", Item.FIRST), lp(0));
         column.addView(toggle(Options.VIBRATE, "Short buzz when a break ends", Item.LAST), lp(gap));
@@ -194,6 +198,127 @@ public final class MainActivity extends Activity {
         }
     }
 
+    // Limits: count the time per app, today's apps, the limits, and adding one (app, then minutes).
+    private void limitsSection(LinearLayout column, int gap) {
+        column.addView(new Item(this, "Limits", Pixel.GOLD, Item.HEAD), lp(gap / 2));
+        countSwitch = toggle(Limits.ON, "Count time per app", Item.SINGLE);
+        column.addView(countSwitch, lp(gap / 2));
+        todayUse = new Item(this, "", Pixel.WHITE, Item.CARD);
+        column.addView(todayUse, lp(gap / 2));
+        limitList = new LinearLayout(this);
+        limitList.setOrientation(LinearLayout.VERTICAL);
+        column.addView(limitList, lp(gap / 2));
+        addLimit = new Item(this, "Add a limit", Pixel.WHITE, Item.ROW);
+        addLimit.pos = Item.SINGLE;
+        addLimit.action = () -> {
+            boolean open = pickList.getVisibility() == View.VISIBLE || minuteList.getVisibility() == View.VISIBLE;
+            minuteList.setVisibility(View.GONE);
+            if (open) {
+                pickList.setVisibility(View.GONE);
+            } else {
+                if (pickList.getChildCount() == 0)
+                    listPick();
+                pickList.setVisibility(View.VISIBLE);
+            }
+            refresh();
+        };
+        column.addView(addLimit, lp(gap / 2));
+        pickList = new LinearLayout(this);
+        pickList.setOrientation(LinearLayout.VERTICAL);
+        pickList.setVisibility(View.GONE);
+        column.addView(pickList, lp(gap / 2));
+        minuteList = new LinearLayout(this);
+        minuteList.setOrientation(LinearLayout.VERTICAL);
+        minuteList.setVisibility(View.GONE);
+        String[] labels = {"15 min a day", "30 min a day", "1 hour a day", "2 hours a day", "3 hours a day"};
+        long[] minutes = {15, 30, 60, 120, 180};
+        for (int i = 0; i < labels.length; i++) {
+            final long min = minutes[i];
+            Item m = new Item(this, labels[i], Pixel.WHITE, Item.ROW);
+            m.pos = i == 0 ? Item.FIRST : i == labels.length - 1 ? Item.LAST : Item.MIDDLE;
+            m.action = () -> {
+                String r = Limits.set(this, pickedPkg, min);
+                limitNote.setText("tomorrow".equals(r) ? "Higher than today's limit: it holds from tomorrow."
+                    : r == null ? "This app cannot get a limit." : "The limit holds now.");
+                minuteList.setVisibility(View.GONE);
+                refresh();
+            };
+            minuteList.addView(m, lp(0));
+        }
+        column.addView(minuteList, lp(gap / 2));
+        limitNote = new Item(this, "When the minutes of a limit are used up, the app is closed until midnight. "
+            + "A lower limit holds at once; a higher one, or removing one, from tomorrow. Tap a limit to remove it.",
+            Pixel.DIM, Item.PLAIN);
+        column.addView(limitNote, lp(gap));
+    }
+
+    // The launcher apps, without those a limit never closes (the dialer, Settings, the home screen).
+    private void listPick() {
+        List<String> pkgs = new ArrayList<>(Apps.listable(this));
+        pkgs.removeAll(Limits.never(this));
+        for (int i = 0; i < pkgs.size(); i++) {
+            final String pkg = pkgs.get(i);
+            Item t = new Item(this, Apps.label(this, pkg), Pixel.WHITE, Item.ROW);
+            t.pos = pkgs.size() == 1 ? Item.SINGLE : i == 0 ? Item.FIRST : i == pkgs.size() - 1 ? Item.LAST : Item.MIDDLE;
+            t.action = () -> {
+                pickedPkg = pkg;
+                pickList.setVisibility(View.GONE);
+                minuteList.setVisibility(View.VISIBLE);
+                limitNote.setText("A limit for " + Apps.label(this, pkg) + ":");
+                refresh();
+            };
+            pickList.addView(t, lp(0));
+        }
+    }
+
+    private void refreshLimits() {
+        boolean on = Limits.on(this);
+        addLimit.setEnabled(on);
+        addLimit.setText(pickList.getVisibility() == View.VISIBLE || minuteList.getVisibility() == View.VISIBLE
+            ? "Cancel" : "Add a limit");
+        todayUse.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (!on)
+            return;
+        List<String> top = Limits.today(this, 5);
+        todayUse.setText(top.isEmpty() ? "Today: nothing counted yet" : "Today: " + android.text.TextUtils.join(", ", top));
+        Usage u = Limits.usage(this);
+        java.util.Map<String, Long> lim = u.limits();
+        java.util.Map<String, Usage.Pending> pend = u.pending();
+        java.util.Set<String> keys = new java.util.TreeSet<>(lim.keySet());
+        keys.addAll(pend.keySet());
+        List<String> texts = new ArrayList<>();
+        List<String> pkgs = new ArrayList<>();
+        for (String k : keys) {
+            if (!k.startsWith("app:"))
+                continue;
+            String pkg = k.substring(4);
+            Long min = lim.get(k);
+            Usage.Pending p = pend.get(k);
+            String t = Apps.label(this, pkg) + ": " + (min == null ? "no limit yet" : min + " min a day")
+                + ", used " + Limits.duration(u.used(k));
+            if (p != null)
+                t += p.minutes == null ? "; no limit from tomorrow" : "; " + p.minutes + " min from tomorrow";
+            texts.add(t);
+            pkgs.add(pkg);
+        }
+        String sig = android.text.TextUtils.join("|", texts);
+        if (sig.equals(limitsShown))
+            return;
+        limitsShown = sig;
+        limitList.removeAllViews();
+        for (int i = 0; i < texts.size(); i++) {
+            final String pkg = pkgs.get(i);
+            Item row = new Item(this, texts.get(i), Pixel.WHITE, Item.ROW);
+            row.pos = texts.size() == 1 ? Item.SINGLE : i == 0 ? Item.FIRST : i == texts.size() - 1 ? Item.LAST : Item.MIDDLE;
+            row.action = () -> {
+                Limits.set(this, pkg, null);
+                limitNote.setText("Removed from tomorrow; today the limit still holds.");
+                refresh();
+            };
+            limitList.addView(row, lp(0));
+        }
+    }
+
     private static LinearLayout.LayoutParams lp(int bottom) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.bottomMargin = bottom;
@@ -234,7 +359,8 @@ public final class MainActivity extends Activity {
         java.util.Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
         apps.setText(appList.getVisibility() == View.VISIBLE ? "Done"
             : names.isEmpty() ? "Choose apps a break never covers" : "Never covers: " + android.text.TextUtils.join(", ", names));
-        usage.setVisibility(!names.isEmpty() && !Apps.allowed(this) ? View.VISIBLE : View.GONE);
+        usage.setVisibility((!names.isEmpty() || Limits.on(this)) && !Apps.allowed(this) ? View.VISIBLE : View.GONE);
+        refreshLimits();
         if (svc == null) {
             status.setText(allowed() ? "BlackBreak is starting" : "BlackBreak is off");
             for (Item p : pauses)

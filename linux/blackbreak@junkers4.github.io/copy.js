@@ -16,3 +16,20 @@ export function seconds(n) {
     return n >= 2 && n <= 4 ? `${n} sekundy` : `${n} sekúnd`;
 }
 
+
+// The limits: the notice before and the screen when the day's minutes are used up.
+export function minutesLeft(name, n) {
+    return SK ? `${name}: ešte ${n} min` : `${name}: ${n} min left`;
+}
+
+export function blockTexts(name, minutes) {
+    return SK
+        ? {title: 'ČAS VYPRŠAL', lines: [`${name}: dnes ${minutes} min`, 'Zatvorené. Zajtra znova.']}
+        : {title: "TIME'S UP", lines: [`${name}: ${minutes} min today`, 'Closed. Back tomorrow.']};
+}
+
+/** "2 h 10 min", "7 min", "0 min". */
+export function duration(ms) {
+    const m = Math.floor(ms / 60_000);
+    return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+}

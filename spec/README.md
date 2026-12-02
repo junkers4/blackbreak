@@ -56,11 +56,12 @@ Reference runner: `linux/test/scheduler.test.mjs`.
 
 ## usage.json (usage and limits, milliseconds)
 
-A list of `{name, req, start?, state?, events}`, run against the usage rules
+A list of `{name, req, start?, state?, never?, events}`, run against the usage rules
 (`Usage` in `linux/blackbreak@junkers4.github.io/usage.js`).
-- Construct `Usage(start, dayKey, state)`: `start` defaults to 0, `dayKey` is the
+- Construct `Usage(start, dayKey, state, never)`: `start` defaults to 0, `dayKey` is the
   same as for traces (`floor(ms / 86400000)` as a decimal string), `state` is the
-  saved state from the case or null.
+  saved state from the case or null, `never` the targets the platform never lets
+  have a limit (default none).
 - Before the first event the runner calls `update` once at `start` with no input.
 
 Events are applied in order; an event has at most one action and may add `expect`.

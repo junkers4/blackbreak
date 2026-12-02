@@ -52,9 +52,10 @@ Settings: the top bar menu, `Settings`.
       break, and the screen gets a wrong end time of about 3600 s) the
       screen still clears 35 s after it appeared.
 
-## Usage and limits (planned; design in `docs/superpowers/specs/2026-12-01-usage-limits-design.md`)
-- [ ] `Count time per app` is off by default; turned on, `Settings → Usage` lists today's apps, longest first.
+## Usage and limits (design in `docs/superpowers/specs/2026-12-01-usage-limits-design.md`)
+- [ ] `Count time per app` is off by default; turned on, `Settings → Usage` lists today's apps, longest first, and the top bar menu shows `Today in apps`.
 - [ ] A minute away from the keyboard adds nothing; a suspend adds nothing.
-- [ ] A limit `app:gnome-mines` 2 min: `Mines: 1 min left` appears without input; at 2 min its window is minimised and `TIME'S UP` shows 5 s; other windows keep working; opening Mines again repeats it.
+- [ ] A 2 min limit on Mines (`Settings → Usage → Choose app...`): `Mines: 1 min left` appears without input; at 2 min Mines closes and `TIME'S UP` shows 5 s on its monitor; other windows keep working; opening Mines again closes it again.
 - [ ] Raising that limit shows `From tomorrow`; lowering it holds at once.
-- [ ] Firefox with the BlackBreak add-on: `site:youtube.com` 1 min, then a YouTube tab turns into the block page; other tabs load.
+- [ ] An editor with unsaved text at the limit: its "save changes?" dialog is closed too (the text is lost; the 1 min notice warns).
+- [ ] (later) Firefox with the BlackBreak add-on: `site:youtube.com` 1 min, then a YouTube tab turns into the block page; other tabs load.

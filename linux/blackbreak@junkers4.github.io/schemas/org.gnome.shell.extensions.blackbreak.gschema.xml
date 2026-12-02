@@ -46,5 +46,17 @@
       <default>''</default>
       <summary>Local day (YYYY-MM-DD) of the last pause</summary>
     </key>
+    <key name="usage-on" type="b">
+      <default>false</default>
+      <summary>Count the time per app and apply the daily limits</summary>
+    </key>
+    <key name="usage-state" type="s">
+      <default>''</default>
+      <summary>Today's time per app, the history and the limits (JSON, written by the extension)</summary>
+    </key>
+    <key name="usage-requests" type="as">
+      <default>[]</default>
+      <summary>Limit changes from the settings page ("app:steam=30", "app:steam=" removes), applied by the extension</summary>
+    </key>
   </schema>
 </schemalist>

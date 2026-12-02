@@ -69,6 +69,11 @@ const G = {
     ':': '00000 00100 00100 00000 00100 00100 00000',
     '-': '00000 00000 00000 11111 00000 00000 00000',
     '/': '00001 00010 00010 00100 01000 01000 10000',
+    "'": '00100 00100 01000 00000 00000 00000 00000',
+    '(': '00010 00100 01000 01000 01000 00100 00010',
+    ')': '01000 00100 00010 00010 00010 00100 01000',
+    '+': '00000 00100 00100 11111 00100 00100 00000',
+    '_': '00000 00000 00000 00000 00000 00000 11111',
     '?': '01110 10001 00001 00010 00100 00000 00100',
     ' ': '00000 00000 00000 00000 00000 00000 00000',
 };
@@ -276,6 +281,31 @@ export function drawScene(cr, x0, y0, w, h, t, lines, secondsText, done) {
     ridge(cr, x0, w, y0 + h, cell, t * 1.8 + 3, 4.5, h * 0.03, y0 + Math.floor(h * 0.97), '#0a0a2e');
 
     // the frame, over everything
+    const frame = Math.max(2, px), inset = Math.floor(w * 2 / 100);
+    rect(cr, PAL.red, x0 + inset, y0 + inset, w - 2 * inset, frame);
+    rect(cr, PAL.red, x0 + inset, y0 + h - inset - frame, w - 2 * inset, frame);
+    rect(cr, PAL.red, x0 + inset, y0 + inset, frame, h - 2 * inset);
+    rect(cr, PAL.red, x0 + w - inset - frame, y0 + inset, frame, h - 2 * inset);
+}
+
+// The limit screen on one monitor: warm black, the red frame, a closed eye, the title in gold
+// and the lines in white, all centred.
+export function drawBlock(cr, x0, y0, w, h, title, lines) {
+    rect(cr, PAL.bg, x0, y0, w, h);
+    let longest = title.length;
+    for (const l of lines)
+        longest = Math.max(longest, l.length);
+    const px = Math.max(2, Math.min(Math.floor(h / 150), Math.floor(w * 0.8 / (longest * CELL))));
+    const big = Math.max(px, Math.min(px * 2, Math.floor(w * 0.8 / (title.length * CELL))));
+    const pe = Math.max(4, Math.floor(h / 48));
+    drawEye(cr, x0 + Math.floor((w - 16 * pe) / 2), y0 + Math.floor(h * 0.12), pe, 0, 0, true);
+    let y = y0 + Math.floor(h * 0.42);
+    drawText(cr, title, x0 + Math.floor((w - textWidth(title, big)) / 2), y, big, PAL.gold);
+    y += (ROWS + 6) * big;
+    for (const l of lines) {
+        drawText(cr, l, x0 + Math.floor((w - textWidth(l, px)) / 2), y, px, PAL.white);
+        y += (ROWS + 5) * px;
+    }
     const frame = Math.max(2, px), inset = Math.floor(w * 2 / 100);
     rect(cr, PAL.red, x0 + inset, y0 + inset, w - 2 * inset, frame);
     rect(cr, PAL.red, x0 + inset, y0 + h - inset - frame, w - 2 * inset, frame);

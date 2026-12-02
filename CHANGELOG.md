@@ -5,7 +5,10 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
-- Usage and limits, first part: the rules for time per app, site and page and for daily limits (`usage.js`), the shared cases `spec/usage.json`, requirements REQ-040 to REQ-051 and the design. Nothing is shown yet.
+- Usage and limits: time per app per day and a daily limit per app; at 5 and 1 minute left a notice, then the app is closed with a `TIME'S UP` screen until midnight. A lower limit holds at once, a higher one from tomorrow. Off by default (`Count time per app`).
+  - Linux: `Settings → Usage` tab, `Today in apps` in the menu; headless tests with a real app.
+  - Android: `Limits` section; the app is sent home and ended; never during a call. Not yet tried on a phone.
+  - The rules once in JS (`usage.js`) and once in Java (`Usage.java`), both pinned by `spec/usage.json`.
 
 ## [0.4.0] - 2026-11-11
 

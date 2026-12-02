@@ -112,6 +112,7 @@
     "events": [
       { "set": "app:game", "minutes": 30, "at": 1000, "expect": { "result": "now" } },
       { "set": "app:game", "minutes": 20, "at": 2000, "expect": { "result": "now", "limits": { "app:game": 20 } } },
+      { "set": "app:game", "minutes": 20, "at": 2500, "expect": { "result": "now", "pending": {} } },
       { "set": "app:game", "minutes": 40, "at": 3000, "expect": { "result": "tomorrow",
         "limits": { "app:game": 20 }, "pending": { "app:game": { "minutes": 40, "after": "0" } } } },
       { "now": 86399000, "expect": { "limits": { "app:game": 20 } } },
@@ -167,6 +168,17 @@
     "events": [
       { "now": 90000000, "app": "game", "expect": { "today": {}, "limits": {}, "pending": {},
         "history": { "0": { "app:game": 600000 } }, "blocked": null } }
+    ]
+  },
+  {
+    "name": "what the platform never blocks gets no limit, also from a saved state",
+    "req": ["REQ-049"],
+    "never": ["app:org.gnome.Settings", "app:io.github.junkers4.blackbreak"],
+    "state": { "day": "0", "used": {}, "history": {}, "limits": { "app:org.gnome.settings": 5, "app:game": 5 }, "pending": {} },
+    "events": [
+      { "set": "app:org.gnome.settings", "minutes": 10, "at": 0, "expect": { "result": false, "limits": { "app:game": 5 } } },
+      { "set": "APP:io.github.junkers4.blackbreak", "minutes": 10, "at": 0, "expect": { "result": false } },
+      { "walk": 400000, "app": "org.gnome.Settings", "expect": { "blocked": null, "used": { "app:org.gnome.settings": 400000 } } }
     ]
   }
 ]

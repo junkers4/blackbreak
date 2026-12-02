@@ -10,12 +10,19 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- "Usage access", granted by hand, only to tell which app is on screen (Apps.java) -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- usage limits: a used-up app is ended once it is in the background -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <!-- the app list for "Apps a break never covers" -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- the home screen apps, which a limit never closes -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
     </queries>
 

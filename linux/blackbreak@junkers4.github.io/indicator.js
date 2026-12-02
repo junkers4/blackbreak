@@ -7,6 +7,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Phase} from './scheduler.js';
 import {PixelText, PAL, drawIcon} from './pixel.js';
+import {duration} from './copy.js';
 
 const PAUSES = [
     ['Pause 30 min', 30], ['Pause 1 hour', 60],
@@ -22,9 +23,10 @@ function hhmm(ms) {
 // onChange() runs after a pause or cancel took effect.
 export const Indicator = GObject.registerClass(
 class Indicator extends PanelMenu.Button {
-    _init(scheduler, onChange, onSettings, onTest) {
+    _init(scheduler, limits, onChange, onSettings, onTest) {
         super._init(0.5, 'BlackBreak');
         this._scheduler = scheduler;
+        this._limits = limits;
         // A pixel eye as the top bar icon, drawn at 1:1.
         const icon = new St.DrawingArea({width: 16, height: 16, y_align: Clutter.ActorAlign.CENTER});
         icon.connect('repaint', () => {
@@ -54,6 +56,8 @@ class Indicator extends PanelMenu.Button {
 
         this._status = new PopupMenu.PopupMenuItem('', {reactive: false});
         this.menu.addMenuItem(this._status);
+        this._today = new PopupMenu.PopupMenuItem('', {reactive: false});
+        this.menu.addMenuItem(this._today);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._pauseItems = PAUSES.map(([label, min]) => this.menu.addAction(label, () => {
             if (scheduler.pause(min * 60_000, Date.now()))
@@ -93,5 +97,9 @@ class Indicator extends PanelMenu.Button {
             text = `Next break in ${min} min`;
         }
         this._status.label.text = text;
+        const counting = this._limits.usageOn;
+        this._today.visible = counting;
+        if (counting)
+            this._today.label.text = `Today in apps: ${duration(this._limits.todayOnScreen)}`;
     }
 });

@@ -11,7 +11,7 @@ const dayKey = ms => String(Math.floor(ms / 86_400_000));
 // The runner for spec/usage.json, as described in spec/README.md.
 function run(sc) {
     const start = sc.start ?? 0;
-    const u = new Usage(start, {dayKey, state: sc.state ?? null});
+    const u = new Usage(start, {dayKey, state: sc.state ?? null, never: sc.never ?? []});
     let last = start;
     let result, notices = [], blocked = null;
     const step = (now, ev) => {

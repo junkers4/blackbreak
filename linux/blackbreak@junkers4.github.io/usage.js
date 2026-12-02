@@ -78,15 +78,22 @@ export class Usage {
     /**
      * state: what `state` returned before (saved by the platform), or null for a first start.
      * The first update after construction counts nothing: a restart never adds time.
+     * never: targets that can never get a limit (a saved limit on one is dropped).
      */
-    constructor(nowMs, {dayKey = localDayKey, state = null} = {}) {
+    constructor(nowMs, {dayKey = localDayKey, state = null, never = []} = {}) {
         this._dayKey = dayKey;
+        // what the platform never lets be blocked: the dialer, system settings, BlackBreak itself
+        this._never = new Set(never.map(targetKey).filter(k => k !== null));
         const s = state ?? {};
         this._day = s.day ?? dayKey(nowMs);
         this._used = {...(s.used ?? {})};
         this._history = {...(s.history ?? {})};
         this._limits = {...(s.limits ?? {})}; // key -> minutes
         this._pending = {...(s.pending ?? {})}; // key -> {minutes|null, after: day it was set}
+        for (const k of this._never) {
+            delete this._limits[k];
+            delete this._pending[k];
+        }
         this._last = null;
         this._input = {};
         this._rollDay(dayKey(nowMs));
@@ -131,7 +138,7 @@ export class Usage {
      */
     setLimit(text, minutes, nowMs) {
         const key = targetKey(text);
-        if (key === null || (minutes !== null && !(Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440)))
+        if (key === null || this._never.has(key) || (minutes !== null && !(Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440)))
             return false;
         this._rollDay(this._dayKey(nowMs));
         const cur = this._limits[key];

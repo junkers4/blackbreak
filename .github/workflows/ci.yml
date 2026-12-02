@@ -96,6 +96,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: The shared usage cases against the Java port (spec/usage.json)
+        run: ./test/usage-spec.sh
+        working-directory: android
       - name: The smali assembler
         run: ./gradlew :tools:fetchSmali
         working-directory: android
