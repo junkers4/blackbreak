@@ -14,7 +14,11 @@ internal static unsafe class Program
     static Scheduler _sch = null!;
     static Settings _settings = new(), _snapshot = new();
     static BreakDesktop _desk = null!;
-    static Notice _notice = null!;
+    static Notice _notice = null!, _limitNotice = null!;
+    static BlockScreen _block = null!;
+    static Usage _usage = null!;
+    static long _usageSavedAt, _limitNoticeUntil, _closedAt;
+    const long UsageSaveMs = 60_000, LimitNoticeMs = 6000, BlockMs = 5000, CloseAgainMs = 3000;
     static nint _hwnd;
     static Phase _phase = Phase.Work;
     static double _scale = 1;
@@ -69,6 +73,10 @@ internal static unsafe class Program
         _bootMs = now - Environment.TickCount64;
         _sch = new Scheduler(now, _scale, _settings.LastPauseDay, TzOffset(now));
         _notice = new Notice();
+        _limitNotice = new Notice(1);
+        _block = new BlockScreen();
+        _usage = new Usage(now, null, Store.LoadUsage(Dir), LimitsMenu.NeverTargets);
+        _usageSavedAt = now;
         _desk = new BreakDesktop(_smoke ? Log : null);
 
         Native.RegisterClass(ClassName, (nint)(delegate* unmanaged<nint, uint, nint, nint, nint>)&WndProc, 0);
@@ -91,6 +99,9 @@ internal static unsafe class Program
         }
         _desk.Hide();
         _notice.Dispose();
+        _limitNotice.Dispose();
+        _block.Dispose();
+        SaveUsage(Native.UnixNow());
         return 0;
     }
 
@@ -133,7 +144,10 @@ internal static unsafe class Program
         var inCall = false;
         if (_phase == Phase.Work && _sch.NextBreakAt is long next && now >= next - Scheduler.WarnMs - 60_000)
             inCall = CallDetector.InCall(_snapshot);
-        var phase = _sch.Update(now, _smoke ? 0 : IdleMs(), inCall);
+        var idle = _smoke ? 0 : IdleMs();
+        var phase = _sch.Update(now, idle, inCall);
+        try { UsageTick(now, idle, phase == Phase.Break); }
+        catch (Exception e) { Log("usage: " + e.Message); }
         if (phase == _phase) return;
         _phase = phase;
         switch (phase)
@@ -159,6 +173,52 @@ internal static unsafe class Program
         }
     }
 
+    // Usage and limits: the app in front is counted; at 5 and 1 min left a notice; a used-up app is closed
+    // and TIME'S UP shows for 5 s on its monitor. Never during a break (its desktop is on top anyway).
+    static void UsageTick(long now, long idle, bool inBreak)
+    {
+        _block.Tick(now);
+        if (now >= _limitNoticeUntil) _limitNotice.Hide();
+        if (!_settings.UsageOn) return;
+        var fg = Foreground.Now();
+        var day = _usage.Day;
+        var r = _usage.Update(now, idle, fg?.app, null, inBreak || _block.Visible);
+        foreach (var n in r.Notices)
+        {
+            var name = Foreground.Name(n.Key[4..]);
+            var min = (n.LeftMs + 30_000) / 60_000;
+            _limitNotice.Show(Locale.Slovak ? $"{name}: ešte {min} min" : $"{name}: {min} min left");
+            _limitNoticeUntil = now + LimitNoticeMs;
+            Log($"usage notice {n.Key} {min}");
+        }
+        if (r.Blocked != null && fg is var (hwnd, pid, app) && !inBreak && now - _closedAt >= CloseAgainMs)
+        {
+            _closedAt = now;
+            Foreground.Close(pid);
+            _limitNotice.Hide();
+            var name = Foreground.Name(app);
+            var min = _usage.Limits[r.Blocked];
+            if (Locale.Slovak) _block.Show(hwnd, "ČAS VYPRŠAL", $"{name}: dnes {min} min", "Zatvorené. Zajtra znova.", now + BlockMs);
+            else _block.Show(hwnd, "TIME'S UP", $"{name}: {min} min today", "Closed. Back tomorrow.", now + BlockMs);
+            Log($"usage closed {app}");
+        }
+        if (day != _usage.Day || now - _usageSavedAt >= UsageSaveMs) SaveUsage(now);
+    }
+
+    static void SaveUsage(long now)
+    {
+        _usageSavedAt = now;
+        try { Store.SaveUsage(Dir, _usage.State); }
+        catch { }
+    }
+
+    static void SetLimit(string app, long? minutes)
+    {
+        var r = _usage.SetLimit("app:" + app, minutes, Native.UnixNow());
+        Log($"usage limit {app} {minutes?.ToString() ?? "none"}: {r ?? "refused"}");
+        SaveUsage(Native.UnixNow());
+    }
+
     // Only the smoke run ends by itself; the app has no quit.
     static void Quit()
     {
@@ -175,7 +235,8 @@ internal static unsafe class Program
     static void ShowMenu()
     {
         var m = Menu.For(_sch, _settings, Clock);
-        var cmd = Tray.ShowMenu(_hwnd, m);
+        var lm = LimitsMenu.For(_usage, _settings.UsageOn, Foreground.Name);
+        var cmd = Tray.ShowMenu(_hwnd, m, lm);
         var now = Native.UnixNow();
         if (cmd is >= Tray.Pause30 and <= Tray.Pause180 && m.PauseEnabled)
             Pause(Menu.Pauses[cmd - Tray.Pause30].minutes, now);
@@ -187,6 +248,12 @@ internal static unsafe class Program
             SaveSettings(_settings with { ExemptMic = !_settings.ExemptMic });
         else if (m.SettingsEnabled && cmd == Tray.Camera)
             SaveSettings(_settings with { ExemptCamera = !_settings.ExemptCamera });
+        else if (m.SettingsEnabled && cmd == Tray.UsageOn)
+            SaveSettings(_settings with { UsageOn = !_settings.UsageOn });
+        else if (m.SettingsEnabled && cmd >= Tray.RemoveLimit && cmd < Tray.RemoveLimit + lm.Limits.Count && lm.Limits[cmd - Tray.RemoveLimit].CanRemove)
+            SetLimit(lm.Limits[cmd - Tray.RemoveLimit].Key[4..], null);
+        else if (m.SettingsEnabled && cmd >= Tray.AddLimit && (cmd - Tray.AddLimit) / 10 < lm.Add.Count && (cmd - Tray.AddLimit) % 10 < LimitsMenu.Minutes.Length)
+            SetLimit(lm.Add[(cmd - Tray.AddLimit) / 10].App, LimitsMenu.Minutes[(cmd - Tray.AddLimit) % 10].minutes);
         if (cmd != 0) Tick();
     }
 

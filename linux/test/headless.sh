@@ -10,6 +10,10 @@ mkdir -p "$ext" /tmp/bbt
 make -s -C "$here/.." pack VERSION=0.0.0-test >/dev/null
 (cd "$ext" && unzip -q "$here/../dist/blackbreak-linux-gnome-v0.0.0-test.zip")
 glib-compile-schemas "$ext/schemas"
+# a plain app with a desktop file for the limit tests
+mkdir -p "$root/data/applications"
+printf '[Desktop Entry]\nType=Application\nName=Probe\nExec=gjs -m %s\nDBusActivatable=false\n' \
+    "$here/headless/probe.js" > "$root/data/applications/org.blackbreak.Probe.desktop"
 
 run_session() { # run_session <name> <extra env> <script>
     local rt=$root/run-$1
@@ -20,6 +24,7 @@ run_session() { # run_session <name> <extra env> <script>
             pipewire >/dev/null 2>&1 & sleep 1; wireplumber >/dev/null 2>&1 & pipewire-pulse >/dev/null 2>&1 & sleep 1
             gsettings set org.gnome.shell enabled-extensions \"['$uuid']\"
             gsettings set org.gnome.shell disable-user-extensions false
+            gsettings set org.gnome.shell disable-extension-version-validation \"\${BB_NO_VERSION_CHECK:-false}\"
             gnome-shell --headless --wayland --no-x11 --unsafe-mode \
                 --virtual-monitor 1280x720 --virtual-monitor 1024x768 > $root/shell-$1.log 2>&1 &
             sleep 6
@@ -29,12 +34,21 @@ run_session() { # run_session <name> <extra env> <script>
 }
 
 fail=0
-echo '== session A: stuck break'
-run_session stuck BLACKBREAK_DEBUG_STUCK=1 session-stuck.sh || fail=1
-echo '== screenshot of the break'
-python3 "$here/headless/pixels.py" /tmp/bbt/break-linux.png || fail=1
-echo '== session B: fast timings'
-run_session fast "" session-fast.sh || fail=1
+only=${BB_ONLY:-} # BB_ONLY=limits runs one session
+if [ -z "$only" ] || [ "$only" = stuck ]; then
+    echo '== session A: stuck break'
+    run_session stuck BLACKBREAK_DEBUG_STUCK=1 session-stuck.sh || fail=1
+    echo '== screenshot of the break'
+    python3 "$here/headless/pixels.py" /tmp/bbt/break-linux.png || fail=1
+fi
+if [ -z "$only" ] || [ "$only" = fast ]; then
+    echo '== session B: fast timings'
+    run_session fast "" session-fast.sh || fail=1
+fi
+if [ -z "$only" ] || [ "$only" = limits ]; then
+    echo '== session C: usage and limits'
+    run_session limits "" session-limits.sh || fail=1
+fi
 grep -E 'JS ERROR|CRITICAL.*blackbreak' "$root"/shell-*.log && { echo 'extension errors in the shell log'; fail=1; }
 [ $fail = 0 ] && echo 'headless: all passed' || echo "headless: FAILED (logs in $root)"
 exit $fail

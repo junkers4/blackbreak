@@ -1,0 +1,199 @@
+[
+  {
+    "name": "the focused app is counted; the first update counts nothing",
+    "req": ["REQ-040"],
+    "start": 1000,
+    "events": [
+      { "now": 1000, "app": "firefox", "expect": { "today": {} } },
+      { "walk": 11000, "app": "firefox", "expect": { "today": { "app:firefox": 10000 } } },
+      { "walk": 16000, "app": "code", "expect": { "today": { "app:firefox": 10000, "app:code": 5000 } } },
+      { "walk": 18000, "app": "Firefox", "expect": { "used": { "app:firefox": 12000 } } }
+    ]
+  },
+  {
+    "name": "a minute of idle stops the count",
+    "req": ["REQ-041"],
+    "events": [
+      { "walk": 10000, "app": "game" },
+      { "walk": 20000, "app": "game", "idle": 60000, "expect": { "used": { "app:game": 10000 } } },
+      { "walk": 30000, "app": "game", "idle": 59000, "expect": { "used": { "app:game": 20000 } } }
+    ]
+  },
+  {
+    "name": "a gap over 5 s (suspend) counts nothing",
+    "req": ["REQ-041"],
+    "events": [
+      { "now": 0, "app": "game" },
+      { "now": 5000, "app": "game", "expect": { "used": { "app:game": 5000 } } },
+      { "now": 11000, "app": "game", "expect": { "used": { "app:game": 5000 } } },
+      { "now": 12000, "app": "game", "expect": { "used": { "app:game": 6000 } } },
+      { "now": 11500, "app": "game", "expect": { "used": { "app:game": 6000 } } }
+    ]
+  },
+  {
+    "name": "nothing is counted while a break covers the screen",
+    "req": ["REQ-041"],
+    "events": [
+      { "walk": 10000, "app": "game" },
+      { "walk": 40000, "app": "game", "covered": true, "expect": { "used": { "app:game": 10000 } } }
+    ]
+  },
+  {
+    "name": "sites: host without www, every host on its own, the web total",
+    "req": ["REQ-042"],
+    "events": [
+      { "walk": 10000, "url": "https://www.youtube.com/watch?v=1" },
+      { "walk": 15000, "url": "https://m.youtube.com/" },
+      { "walk": 17000, "url": "about:blank" },
+      { "walk": 19000, "url": "file:///home/x.html", "expect": { "today": {
+        "site:youtube.com": 10000, "site:m.youtube.com": 5000, "web": 15000 } } }
+    ]
+  },
+  {
+    "name": "a site limit covers its subdomains, a page limit only its path",
+    "req": ["REQ-043"],
+    "events": [
+      { "set": "site:youtube.com", "minutes": 30, "at": 0, "expect": { "result": "now" } },
+      { "set": "page:YouTube.com/Shorts/", "minutes": 10, "at": 0, "expect": { "result": "now",
+        "limits": { "site:youtube.com": 30, "page:youtube.com/shorts": 10 } } },
+      { "walk": 10000, "url": "https://m.youtube.com/watch?v=1" },
+      { "walk": 20000, "url": "https://www.youtube.com/shorts/abc" },
+      { "walk": 25000, "url": "https://youtube.com/shorts" },
+      { "walk": 30000, "url": "https://youtube.com/shortsfeed" },
+      { "walk": 35000, "url": "https://notyoutube.com/shorts/x", "expect": { "used": {
+        "site:youtube.com": 30000, "page:youtube.com/shorts": 15000, "web": 35000 } } }
+    ]
+  },
+  {
+    "name": "notices at 5 and 1 minute left, then the block; a blocked target counts no more",
+    "req": ["REQ-044", "REQ-045"],
+    "events": [
+      { "set": "app:game", "minutes": 10, "at": 0 },
+      { "walk": 299000, "app": "game", "expect": { "notices": [], "blocked": null } },
+      { "walk": 300000, "app": "game", "expect": { "notices": [{ "key": "app:game", "leftMs": 300000 }] } },
+      { "walk": 539000, "app": "game", "expect": { "notices": [] } },
+      { "walk": 540000, "app": "game", "expect": { "notices": [{ "key": "app:game", "leftMs": 60000 }],
+        "left": { "app:game": 60000 } } },
+      { "walk": 599000, "app": "game", "expect": { "blocked": null } },
+      { "walk": 600000, "app": "game", "expect": { "blocked": "app:game", "notices": [], "left": { "app:game": 0 } } },
+      { "walk": 610000, "app": "game", "expect": { "blocked": "app:game", "used": { "app:game": 600000 } } },
+      { "walk": 611000, "app": "code", "expect": { "blocked": null, "used": { "app:code": 1000 } } }
+    ]
+  },
+  {
+    "name": "a limit under 5 minutes gives only the 1 minute notice",
+    "req": ["REQ-044"],
+    "events": [
+      { "set": "app:game", "minutes": 3, "at": 0 },
+      { "walk": 120000, "app": "game", "expect": { "notices": [{ "key": "app:game", "leftMs": 60000 }] } }
+    ]
+  },
+  {
+    "name": "the strictest of several limits blocks",
+    "req": ["REQ-045"],
+    "events": [
+      { "set": "web", "minutes": 1, "at": 0 },
+      { "set": "site:youtube.com", "minutes": 1, "at": 0 },
+      { "walk": 60000, "url": "https://youtube.com/", "expect": { "blocked": "site:youtube.com" } },
+      { "walk": 61000, "url": "https://example.org/", "expect": { "blocked": "web" } }
+    ]
+  },
+  {
+    "name": "a new limit over today's use blocks at once",
+    "req": ["REQ-046"],
+    "events": [
+      { "walk": 120000, "url": "https://reddit.com/r/x" },
+      { "set": "site:reddit.com", "minutes": 1, "at": 120000, "expect": { "result": "now", "blocked": "site:reddit.com" } }
+    ]
+  },
+  {
+    "name": "lower holds now, higher and removed hold from tomorrow",
+    "req": ["REQ-046"],
+    "events": [
+      { "set": "app:game", "minutes": 30, "at": 1000, "expect": { "result": "now" } },
+      { "set": "app:game", "minutes": 20, "at": 2000, "expect": { "result": "now", "limits": { "app:game": 20 } } },
+      { "set": "app:game", "minutes": 20, "at": 2500, "expect": { "result": "now", "pending": {} } },
+      { "set": "app:game", "minutes": 40, "at": 3000, "expect": { "result": "tomorrow",
+        "limits": { "app:game": 20 }, "pending": { "app:game": { "minutes": 40, "after": "0" } } } },
+      { "now": 86399000, "expect": { "limits": { "app:game": 20 } } },
+      { "now": 86400000, "expect": { "limits": { "app:game": 40 }, "pending": {} } },
+      { "set": "app:game", "minutes": null, "at": 86401000, "expect": { "result": "tomorrow", "limits": { "app:game": 40 } } },
+      { "set": "app:game", "minutes": 15, "at": 86402000, "expect": { "result": "now",
+        "limits": { "app:game": 15 }, "pending": {} } },
+      { "set": "app:game", "minutes": null, "at": 86403000, "expect": { "result": "tomorrow" } },
+      { "now": 172800000, "expect": { "limits": {}, "pending": {} } },
+      { "set": "app:game", "minutes": null, "at": 172801000, "expect": { "result": "now", "limits": {} } }
+    ]
+  },
+  {
+    "name": "wrong targets and minutes are refused",
+    "req": ["REQ-046"],
+    "events": [
+      { "set": "youtube.com", "minutes": 10, "at": 0, "expect": { "result": false } },
+      { "set": "site:youtube.com/shorts", "minutes": 10, "at": 0, "expect": { "result": false } },
+      { "set": "page:youtube.com", "minutes": 10, "at": 0, "expect": { "result": false } },
+      { "set": "site:you tube.com", "minutes": 10, "at": 0, "expect": { "result": false } },
+      { "set": "app:game", "minutes": 0, "at": 0, "expect": { "result": false } },
+      { "set": "app:game", "minutes": 1441, "at": 0, "expect": { "result": false } },
+      { "set": "app:game", "minutes": 1.5, "at": 0, "expect": { "result": false, "limits": {} } }
+    ]
+  },
+  {
+    "name": "a new day starts at zero and keeps yesterday in the history",
+    "req": ["REQ-047"],
+    "start": 86390000,
+    "events": [
+      { "set": "app:game", "minutes": 1, "at": 86390000 },
+      { "walk": 86399000, "app": "game", "expect": { "used": { "app:game": 9000 } } },
+      { "walk": 86401000, "app": "game", "expect": { "today": { "app:game": 2000 },
+        "history": { "0": { "app:game": 9000 } } } }
+    ]
+  },
+  {
+    "name": "a restart keeps today's use and limits, and adds no time",
+    "req": ["REQ-047"],
+    "state": { "day": "0", "used": { "app:game": 59000 }, "history": {}, "limits": { "app:game": 1 }, "pending": {} },
+    "start": 40000000,
+    "events": [
+      { "now": 40000000, "app": "game", "expect": { "used": { "app:game": 59000 }, "blocked": null } },
+      { "now": 40001000, "app": "game", "expect": { "blocked": "app:game" } }
+    ]
+  },
+  {
+    "name": "a restart on a later day starts the day at zero and applies what was pending",
+    "req": ["REQ-046", "REQ-047"],
+    "state": { "day": "0", "used": { "app:game": 600000 }, "history": {}, "limits": { "app:game": 10 },
+      "pending": { "app:game": { "minutes": null, "after": "0" } } },
+    "start": 90000000,
+    "events": [
+      { "now": 90000000, "app": "game", "expect": { "today": {}, "limits": {}, "pending": {},
+        "history": { "0": { "app:game": 600000 } }, "blocked": null } }
+    ]
+  },
+  {
+    "name": "what the platform never blocks gets no limit, also from a saved state",
+    "req": ["REQ-049"],
+    "never": ["app:org.gnome.Settings", "app:io.github.junkers4.blackbreak"],
+    "state": { "day": "0", "used": {}, "history": {}, "limits": { "app:org.gnome.settings": 5, "app:game": 5 }, "pending": {} },
+    "events": [
+      { "set": "app:org.gnome.settings", "minutes": 10, "at": 0, "expect": { "result": false, "limits": { "app:game": 5 } } },
+      { "set": "APP:io.github.junkers4.blackbreak", "minutes": 10, "at": 0, "expect": { "result": false } },
+      { "walk": 400000, "app": "org.gnome.Settings", "expect": { "blocked": null, "used": { "app:org.gnome.settings": 400000 } } }
+    ]
+  },
+  {
+    "name": "a check before a page loads counts nothing and lets a block end at midnight",
+    "req": ["REQ-045", "REQ-047"],
+    "start": 86339999,
+    "events": [
+      { "set": "site:youtube.com", "minutes": 1, "at": 86339999 },
+      { "walk": 86398999, "url": "https://youtube.com/" },
+      { "walk": 86399499, "every": 500, "url": "https://youtube.com/", "expect": { "used": { "site:youtube.com": 59500 } } },
+      { "check": { "url": "https://m.youtube.com/x" }, "at": 86399499, "expect": { "blocked": null, "used": { "site:youtube.com": 59500 } } },
+      { "now": 86399999, "url": "https://youtube.com/", "expect": { "blocked": "site:youtube.com" } },
+      { "check": { "url": "https://m.youtube.com/x" }, "at": 86399999, "expect": { "blocked": "site:youtube.com" } },
+      { "check": { "url": "https://example.org/" }, "at": 86399999, "expect": { "blocked": null } },
+      { "check": { "url": "https://m.youtube.com/x" }, "at": 86400000, "expect": { "blocked": null, "today": {} } }
+    ]
+  }
+]

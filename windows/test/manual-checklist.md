@@ -42,3 +42,12 @@ Fast runs: set `BLACKBREAK_DEBUG_FAST=1` before starting `BlackBreak.exe`
 - [ ] By default a break comes during a Teams/Meet call.
 - [ ] With `Wait with the break while I'm in a call` on, the break waits during a call with the microphone or the camera, and comes after it.
 - [ ] `Microphone in use` off: a call with only the microphone does not hold.
+
+## Usage and limits
+- [ ] `Count time per app` in the tray menu is off by default; turned on, `Today in apps` shows and grows.
+- [ ] `Add a limit` lists the apps used today, longest first; Notepad → `15 min a day`; `Limits` shows `Notepad: 15 min a day, used …`.
+- [ ] Notepad at its limit: `Notepad: 1 min left` at the top, then Notepad closes and `TIME'S UP` covers its monitor for 5 s; the other monitor and Alt+Tab still work.
+- [ ] Opening Notepad again: closed again at once.
+- [ ] A higher limit (`30 min a day`) shows `30 min from tomorrow`; clicking the limit: `no limit from tomorrow`.
+- [ ] Explorer, Task Manager and Settings never appear under `Add a limit`.
+- [ ] Notepad with unsaved text at the limit: its "Save?" question appears; it closes once answered or after the next close (3 s).

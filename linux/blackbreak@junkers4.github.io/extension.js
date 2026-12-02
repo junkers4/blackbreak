@@ -7,6 +7,7 @@ import {CallDetector} from './callDetect.js';
 import {Overlay} from './overlay.js';
 import {Notice} from './notice.js';
 import {Indicator} from './indicator.js';
+import {Limits} from './limits.js';
 
 const FAST = GLib.getenv('BLACKBREAK_DEBUG_FAST') === '1';
 const STUCK = GLib.getenv('BLACKBREAK_DEBUG_STUCK') === '1';
@@ -30,7 +31,8 @@ export default class BlackBreakExtension extends Extension {
         });
         this._overlay = new Overlay();
         this._notice = new Notice();
-        this._indicator = new Indicator(this._scheduler,
+        this._limits = new Limits(this._settings);
+        this._indicator = new Indicator(this._scheduler, this._limits,
             () => this._onPauseChanged(), () => this._openSettings(), () => this._testBreak());
         Main.panel.addToStatusArea(this.uuid, this._indicator);
         this._sessionId = Main.sessionMode.connect('updated', () => this._onSession());
@@ -55,9 +57,10 @@ export default class BlackBreakExtension extends Extension {
         this._detector = null;
         this._overlay.destroy();
         this._notice.destroy();
+        this._limits.destroy();
         this._indicator.destroy();
         this._tickId = this._sessionId = 0;
-        this._overlay = this._notice = this._indicator = null;
+        this._overlay = this._notice = this._indicator = this._limits = null;
         this._scheduler = this._settings = null;
     }
 
@@ -71,10 +74,16 @@ export default class BlackBreakExtension extends Extension {
             this._detector.snapshot();
         }
         const watch = s.phase === Phase.WORK && now >= due - CALL_LEAD_MS / SCALE;
+        const idleMs = NO_IDLE ? 0 : global.backend.get_core_idle_monitor().get_idletime();
+        try {
+            this._limits.tick({now, idleMs, covered: s.phase === Phase.BREAK});
+        } catch (e) {
+            logError(e, 'BlackBreak: limits');
+        }
         if (!(STUCK && s.phase === Phase.BREAK)) {
             s.update({
                 now,
-                idleMs: NO_IDLE ? 0 : global.backend.get_core_idle_monitor().get_idletime(),
+                idleMs,
                 inCall: watch && this._detector.inCall(),
                 inPhoneCall: false,
             });
@@ -121,6 +130,7 @@ export default class BlackBreakExtension extends Extension {
             this._indicator.menu.close();
             this._overlay.hide();
             this._notice.hide();
+            this._limits.hideScreens();
         }
         this._indicator.container.visible = !locked;
     }

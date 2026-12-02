@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace BlackBreak.Core;
 
-public sealed record Settings(bool CallExemption = false, bool ExemptMic = true, bool ExemptCamera = true, long? LastPauseDay = null);
+public sealed record Settings(bool CallExemption = false, bool ExemptMic = true, bool ExemptCamera = true, long? LastPauseDay = null,
+    bool UsageOn = false);
 
 public sealed record BreakState(long? BreakStartMs, long BootMs);
 
@@ -14,7 +15,17 @@ internal partial class StoreJson : JsonSerializerContext { }
 
 public static class Store
 {
-    const string SettingsFile = "settings.json", StateFile = "state.json";
+    const string SettingsFile = "settings.json", StateFile = "state.json", UsageFile = "usage.json";
+
+    /// <summary>Today's time per app, the history and the limits (Usage.State), or null.</summary>
+    public static System.Text.Json.Nodes.JsonObject? LoadUsage(string dir)
+    {
+        try { return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dir, UsageFile))) as System.Text.Json.Nodes.JsonObject; }
+        catch { return null; }
+    }
+
+    public static void SaveUsage(string dir, System.Text.Json.Nodes.JsonObject state) =>
+        Write(Path.Combine(dir, UsageFile), state.ToJsonString(), dir);
 
     public static Settings LoadSettings(string dir) =>
         Load(Path.Combine(dir, SettingsFile), StoreJson.Default.Settings) ?? new Settings();

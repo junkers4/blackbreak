@@ -32,6 +32,11 @@ public final class Options {
      * waits for it and its screen never covers it. Music or video playing counts as a call when asked.
      */
     public static int mode(Context c, int mode) {
+        try {
+            Limits.tick(c, System.currentTimeMillis(), mode);
+        } catch (RuntimeException e) {
+            android.util.Log.w("BlackBreak", "limits", e);
+        }
         String app = Apps.onScreen(c, System.currentTimeMillis());
         if (app != null) {
             busy = app;

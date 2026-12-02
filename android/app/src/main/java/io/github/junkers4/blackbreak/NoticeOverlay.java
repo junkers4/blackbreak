@@ -1,4 +1,4 @@
-// The warning, "Break in 10 s": a pixel box at the top that no touch or key reaches.
+// The warning, "Break in 10 s" (and the limit notices, "YouTube: 1 min left"): a pixel box at the top that no touch or key reaches.
 package io.github.junkers4.blackbreak;
 
 import android.content.Context;
@@ -10,17 +10,35 @@ import android.view.View;
 import android.view.WindowManager;
 
 public final class NoticeOverlay {
-    private static final String TEXT = "Break in 10 s";
-
     private final WindowManager wm;
     private final Box view;
-    private final int px;
+    private final int px, row;
+    private String text = "Break in 10 s";
     private boolean shown;
 
     public NoticeOverlay(Context context, WindowManager wm) {
+        this(context, wm, 0);
+    }
+
+    /** row 1 sits under row 0, so a limit notice and the break warning never overlap. */
+    NoticeOverlay(Context context, WindowManager wm, int row) {
         this.wm = wm;
+        this.row = row;
         this.px = Math.max(2, Math.round(context.getResources().getDisplayMetrics().density * 2.2f));
         this.view = new Box(context);
+    }
+
+    boolean isShown() {
+        return shown;
+    }
+
+    void show(String text) {
+        if (!text.equals(this.text)) {
+            this.text = text;
+            view.requestLayout();
+            view.invalidate();
+        }
+        show();
     }
 
     public void show() {
@@ -33,7 +51,7 @@ public final class NoticeOverlay {
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        p.y = px * 28;
+        p.y = px * 28 + row * px * 18;
         wm.addView(view, p);
         shown = true;
     }
@@ -58,7 +76,7 @@ public final class NoticeOverlay {
 
         @Override
         protected void onMeasure(int wSpec, int hSpec) {
-            setMeasuredDimension(Pixel.width(TEXT, px) + px * 10, Pixel.ROWS * px + px * 8);
+            setMeasuredDimension(Pixel.width(text, px) + px * 10, Pixel.ROWS * px + px * 8);
         }
 
         @Override
@@ -66,7 +84,7 @@ public final class NoticeOverlay {
             int w = getWidth(), h = getHeight();
             Pixel.rect(c, paint, Pixel.SHADOW, px, px, w - px, h - px);
             Pixel.box(c, paint, 0, 0, w - px, h - px, px, Pixel.BG, Pixel.RED, Pixel.RED);
-            Pixel.text(c, paint, TEXT, px * 4, px * 3, px, Pixel.GOLD, false);
+            Pixel.text(c, paint, text, px * 4, px * 3, px, Pixel.GOLD, false);
         }
     }
 }

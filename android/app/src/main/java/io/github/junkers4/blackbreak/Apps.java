@@ -32,7 +32,7 @@ public final class Apps {
     private static final int RESUMED = 1, PAUSED = 2, STOPPED = 23;
 
     // the activities on screen now (package/class -> package), kept from the usage events
-    private static final Map<String, String> visible = new HashMap<>();
+    private static final Map<String, String> visible = new java.util.LinkedHashMap<>();
     private static final Map<String, String> labels = new HashMap<>();
     private static long readUntil;
 
@@ -95,14 +95,14 @@ public final class Apps {
         return nav;
     }
 
-    /** The name of a chosen app on screen now, or null. Called every tick while the screen is on. */
-    static String onScreen(Context c, long now) {
-        Set<String> chosen = chosen(c);
-        if (chosen.isEmpty())
-            return null;
+    /**
+     * Reads the usage events since the last read into `visible`; false without usage access.
+     * Cheap to call twice in one tick: it reads only from the last read on.
+     */
+    static boolean read(Context c, long now) {
         UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
         if (usm == null)
-            return null;
+            return false;
         long from = readUntil == 0 || now - readUntil > HISTORY_MS ? now - HISTORY_MS : readUntil - OVERLAP_MS;
         if (readUntil == 0 || now - readUntil > HISTORY_MS)
             visible.clear();
@@ -113,15 +113,35 @@ public final class Apps {
             while (ev != null && ev.getNextEvent(e)) {
                 String key = e.getPackageName() + "/" + e.getClassName();
                 int t = e.getEventType();
-                if (t == RESUMED)
+                if (t == RESUMED) {
+                    visible.remove(key); // re-inserted last: the last one resumed is the one in front
                     visible.put(key, e.getPackageName());
-                else if (t == STOPPED || (t == PAUSED && android.os.Build.VERSION.SDK_INT < 29))
+                } else if (t == STOPPED || (t == PAUSED && android.os.Build.VERSION.SDK_INT < 29)) {
                     visible.remove(key); // paused alone is still on screen: picture-in-picture, split screen
+                }
             }
             readUntil = now;
+            return true;
         } catch (RuntimeException e) {
-            return null; // no usage access: nothing waits
+            return false; // no usage access
         }
+    }
+
+    /** The package in front (the last one resumed that is still on screen), or null. */
+    static String foreground(Context c, long now) {
+        if (!read(c, now))
+            return null;
+        String top = null;
+        for (String pkg : visible.values())
+            top = pkg;
+        return top;
+    }
+
+    /** The name of a chosen app on screen now, or null. Called every tick while the screen is on. */
+    static String onScreen(Context c, long now) {
+        Set<String> chosen = chosen(c);
+        if (chosen.isEmpty() || !read(c, now))
+            return null; // no usage access: nothing waits
         for (String pkg : visible.values())
             if (chosen.contains(pkg))
                 return label(c, pkg);

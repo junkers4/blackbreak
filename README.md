@@ -76,6 +76,33 @@ other apps; it starts again after a restart. A phone call always waits.
 - **Calls:** a break waits (3 hours at most) while a call is going on: microphone or camera on Linux and Windows, any call on Android.
 - **Linux and Android extras, all off by default:** wait while a fullscreen window or a chosen app is in focus (Linux); wait while music or video plays, apps a break never covers while they are on screen (navigation such as Waze or Maps; needs Usage access), a short buzz at the end (Android). Both can hide the 10 s warning, offer a 5 s `Test break`, and show the breaks taken today.
 
+## Usage and limits
+
+How long each app and each website is in use today, and a daily limit per app, site (`youtube.com`), page
+(`youtube.com/shorts`) or the whole web. Off until you turn counting on. At 5 and 1 minute left a small notice;
+when the minutes are used up the app is closed (or the site's tab turns into a pixel `TIME'S UP` page) until
+midnight. There is no "more time" button: a lower limit holds at once, a higher one or removing one from
+tomorrow. The day's pause does not pause limits. Nothing leaves the device.
+
+<p>
+<img src="docs/images/linux-limit.png" height="200" alt="TIME'S UP after a used-up app was closed">
+<img src="docs/images/linux-usage.png" height="200" alt="Settings, the Usage tab">
+<img src="docs/images/browser-options.png" height="200" alt="The browser extension's options">
+</p>
+
+- **Linux:** `Settings → Usage`. The app's windows are closed; the shell and GNOME Settings never are.
+- **Windows:** the tray menu: `Count time per app`, `Limits`, `Add a limit` (the apps used today). The app's
+  windows are closed; Explorer, Task Manager and the sign-in screens never are.
+- **Android:** the `Limits` section (needs Usage access). The phone goes to the home screen and the app is ended;
+  nothing is closed during a call, and the dialer, Settings and the home screen can never get a limit.
+  *Written, not yet tried on a phone.*
+- **Websites:** the BlackBreak browser extension, `blackbreak-chromium-vX.Y.Z.zip` for Chrome, Edge and Brave
+  (unzip, `chrome://extensions`, Developer mode, `Load unpacked`) and `blackbreak-firefox-vX.Y.Z.zip` for
+  Firefox and Firefox for Android (release Firefox installs only signed add-ons: until it is signed, load it in
+  `about:debugging` or use Firefox Developer Edition). Chrome on Android runs no extensions; limit it as an app.
+
+Design: `docs/superpowers/specs/2026-12-01-usage-limits-design.md`.
+
 ## What it cannot block
 
 Windows: the Ctrl+Alt+Del screen, Win+L, signing out and the power button. Android: the power button, Emergency SOS,
@@ -92,6 +119,7 @@ Versions follow SemVer; release notes come from `CHANGELOG.md`.
     make -C linux test-all        # scheduler, detector and headless GNOME tests
     android/build.sh debug        # APK from smali + Java, no Gradle
     dotnet test windows/Core.Tests
+    make -C browser test test-e2e  # the browser extension (Chromium under Xvfb)
 
 The timing rules are written once in assembler (`core/`) and pinned by `spec/`; requirements and their tests are in
 `docs/requirements.md`.

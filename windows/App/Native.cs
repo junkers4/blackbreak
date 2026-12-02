@@ -68,7 +68,7 @@ internal static unsafe partial class Native
     public const uint DT_CENTER = 1, DT_SINGLELINE = 0x20, DT_NOPREFIX = 0x800, DT_VCENTER = 4, DT_NOCLIP = 0x100;
     public const int TRANSPARENT = 1, BLACK_BRUSH = 4;
     public const uint LWA_ALPHA = 2;
-    public const uint MF_STRING = 0, MF_GRAYED = 1, MF_CHECKED = 8, MF_SEPARATOR = 0x800;
+    public const uint MF_STRING = 0, MF_GRAYED = 1, MF_CHECKED = 8, MF_POPUP = 0x10, MF_SEPARATOR = 0x800;
     public const uint TPM_RETURNCMD = 0x100, TPM_NONOTIFY = 0x80, TPM_RIGHTBUTTON = 2, TPM_BOTTOMALIGN = 0x20;
     public const uint NIM_ADD = 0, NIM_DELETE = 2, NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4;
 
@@ -149,6 +149,31 @@ internal static unsafe partial class Native
     [LibraryImport("kernel32.dll")] public static partial uint GetCurrentThreadId();
     [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)] public static partial nint ExtractIconW(nint inst, string file, uint index);
     [LibraryImport("shell32.dll", EntryPoint = "Shell_NotifyIconW")] public static partial int Shell_NotifyIconW(uint msg, NOTIFYICONDATAW* data);
+
+    // usage and limits: the window in front, its process and exe, and asking a window to close
+    [LibraryImport("user32.dll")] public static partial nint GetForegroundWindow();
+    [LibraryImport("user32.dll")] public static partial uint GetWindowThreadProcessId(nint hwnd, uint* pid);
+    [LibraryImport("user32.dll")] public static partial int EnumWindows(nint proc, nint data);
+    [LibraryImport("user32.dll")] public static partial int IsWindowVisible(nint hwnd);
+    [LibraryImport("user32.dll")] public static partial nint MonitorFromWindow(nint hwnd, uint flags);
+    [LibraryImport("kernel32.dll")] public static partial nint OpenProcess(uint access, int inherit, uint pid);
+    [LibraryImport("kernel32.dll")] public static partial int CloseHandle(nint h);
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW")] public static partial int QueryFullProcessImageNameW(nint process, uint flags, char* name, uint* size);
+    public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, MONITOR_DEFAULTTONEAREST = 2;
+
+    /// The full path of a process's exe, or null.
+    public static string? ExePath(uint pid)
+    {
+        var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if (h == 0) return null;
+        try
+        {
+            var buf = stackalloc char[1024];
+            uint size = 1024;
+            return QueryFullProcessImageNameW(h, 0, buf, &size) != 0 ? new string(buf, 0, (int)size) : null;
+        }
+        finally { CloseHandle(h); }
+    }
 
     public static nint Instance => GetModuleHandleW(null);
 
