@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webwatch_summary">Čas na weboch a limity webov</string>
+    <string name="webwatch_description">BlackBreak číta len adresný riadok prehliadača a ktorá appka je vpredu, aby počítal čas na weboch a zavrel web, ktorému sa minul denný limit. Nič neodchádza z telefónu.</string>
+</resources>

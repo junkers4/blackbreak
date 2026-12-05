@@ -33,7 +33,8 @@ final class Limits {
 
     private static Usage usage;
     private static List<String> never;
-    private static long savedAt, closedAt, noticeUntil;
+    private static long savedAt, closedAt, noticeUntil, leftAt, firstLeftAt;
+    private static int leaves;
     private static NoticeOverlay notice;
     private static BlockOverlay block;
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -94,6 +95,22 @@ final class Limits {
         return r;
     }
 
+    /** A limit on any target ("site:youtube.com", "web", "app:pkg"); the same answers as set(). */
+    static synchronized String setTarget(Context c, String target, Long minutes) {
+        String r = usage(c).setLimit(target, minutes, System.currentTimeMillis());
+        save(c);
+        return r;
+    }
+
+    /** What a target key is called on screen: the app's name, the site, or "Whole web". */
+    static String name(Context c, String key) {
+        if (key.startsWith("app:"))
+            return Apps.label(c, key.substring(4));
+        if (key.equals("web"))
+            return slovak() ? "Celý web" : "Whole web";
+        return key.substring(key.indexOf(':') + 1);
+    }
+
     static synchronized void save(Context c) {
         savedAt = System.currentTimeMillis();
         Options.prefs(c).edit().putString(STATE, Json.write(usage(c).state())).apply();
@@ -120,12 +137,16 @@ final class Limits {
         Usage u = usage(c);
         String day = u.day();
         String pkg = Apps.foreground(c, now);
+        if (pkg == null)
+            pkg = WebWatch.front(); // no usage access: the accessibility service knows the app in front
+        String url = WebWatch.url(pkg);
         boolean breakOn = breakOn();
         boolean covered = breakOn || (block != null && block.isShown());
-        Usage.Result r = u.update(now, 0, pkg, null, covered);
+        Usage.Result r = u.update(now, 0, pkg, url, covered);
         String name = pkg == null ? "" : Apps.label(c, pkg);
         for (Usage.Notice n : r.notices) {
             long min = Math.round(n.leftMs / 60_000.0);
+            name = name(c, n.key);
             overlays(c);
             notice.show(slovak() ? name + ": ešte " + min + " min" : name + ": " + min + " min left");
             noticeUntil = now + NOTICE_MS;
@@ -133,10 +154,47 @@ final class Limits {
         boolean inCall = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
             || mode == AudioManager.MODE_RINGTONE;
         // never during a break or a call: the app is closed once they are over
-        if (r.blocked != null && pkg != null && !inCall && !breakOn && now - closedAt >= CLOSE_AGAIN_MS)
-            close(c, pkg, name, u.limits().get(r.blocked), now);
+        if (r.blocked != null && pkg != null && !inCall && !breakOn && now - closedAt >= CLOSE_AGAIN_MS) {
+            if (r.blocked.startsWith("app:"))
+                close(c, pkg, Apps.label(c, pkg), u.limits().get(r.blocked), now);
+            else
+                leave(c, r.blocked, now);
+        }
         if (!day.equals(u.day()) || now - savedAt >= SAVE_MS)
             save(c);
+    }
+
+    /** A new address in the browser pkg (from WebWatch): a used-up site is left at once. */
+    static synchronized void web(Context c, String pkg, String url, long now) {
+        if (!on(c) || breakOn())
+            return;
+        String b = usage(c).blockedAt(pkg, url, now);
+        if (b != null && !b.startsWith("app:"))
+            leave(c, b, now);
+    }
+
+    // A used-up site or the whole web: the browser goes back a page (only that tab, the browser stays),
+    // `TIME'S UP` shows; when going back keeps landing on used-up pages, the home screen.
+    private static void leave(Context c, String key, long now) {
+        if (now - leftAt < 1500)
+            return; // one page load sends many events
+        if (now - firstLeftAt > 10_000) {
+            firstLeftAt = now;
+            leaves = 0;
+        }
+        leaves++;
+        leftAt = now;
+        closedAt = now;
+        WebWatch.leave(leaves > 3);
+        overlays(c);
+        notice.hide();
+        Long minutes = usage(c).limits().get(key);
+        long min = minutes == null ? 0 : minutes;
+        String name = name(c, key);
+        if (slovak())
+            block.show("ČAS VYPRŠAL", name + ": dnes " + min + " min", "Stránka zavretá. Zajtra znova.", BLOCK_MS);
+        else
+            block.show("TIME'S UP", name + ": " + min + " min today", "Page left. Back tomorrow.", BLOCK_MS);
     }
 
     private static void overlays(Context c) {
@@ -177,6 +235,29 @@ final class Limits {
         List<String> out = new ArrayList<>();
         for (int i = 0; i < Math.min(max, e.size()); i++)
             out.add(Apps.label(c, e.get(i).getKey().substring(4)) + " " + duration(e.get(i).getValue()));
+        return out;
+    }
+
+    /** Today on websites, longest first, as "youtube.com 12 min"; the whole web first. */
+    static List<String> sites(Context c, int max) {
+        Map<String, Long> t = usage(c).today();
+        List<Map.Entry<String, Long>> e = new ArrayList<>(t.entrySet());
+        e.removeIf(x -> !x.getKey().startsWith("site:"));
+        e.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(max, e.size()); i++)
+            out.add(e.get(i).getKey().substring(5) + " " + duration(e.get(i).getValue()));
+        return out;
+    }
+
+    /** The sites seen today, longest first, as target keys. */
+    static List<String> siteKeys(Context c, int max) {
+        List<Map.Entry<String, Long>> e = new ArrayList<>(usage(c).today().entrySet());
+        e.removeIf(x -> !x.getKey().startsWith("site:"));
+        e.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(max, e.size()); i++)
+            out.add(e.get(i).getKey());
         return out;
     }
 

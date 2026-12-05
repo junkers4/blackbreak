@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webwatch_summary">Time per website and website limits</string>
+    <string name="webwatch_description">BlackBreak reads only the address bar of your browser and which app is in front, to count time per website and to leave a website whose daily limit is used up. Nothing leaves the phone.</string>
+</resources>

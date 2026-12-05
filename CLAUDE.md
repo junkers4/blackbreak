@@ -21,7 +21,7 @@
   Debug runs: `setprop debug.blackbreak.work 10` = a break after 10 s of work, 30 s break.
 - smali: `const/16` and `const-wide/16` hold -32768..32767 only; 35000 needs `const-wide/32`
   (a wrong one made the fail-safe hide every break after 1 ms).
-- Android needs no accessibility service: `BreakService` is a foreground service (quiet min-importance
+- Android breaks need no accessibility service: `BreakService` is a foreground service (quiet min-importance
   notification, `Notifier.java`) and the break is a `TYPE_APPLICATION_OVERLAY` window, so the one
   permission is "show over other apps". `BootReceiver` restarts it after boot and updates.
   The rest screen (BreakOverlay) has an eye that looks around and blinks, stars and a drifting horizon.
@@ -40,3 +40,9 @@
   `build-firefox/`. `make -C browser test-e2e` runs Chromium with it under Xvfb; youtube.com cannot be faked
   there (HTTPS-only list), the test uses `*.example` hosts. Playwright pages are windows with focus emulated:
   hidden-tab checks need a real second tab and `Emulation.setFocusEmulationEnabled` off.
+- Android websites: `WebWatch.java`, an optional accessibility service (res/xml/webwatch.xml) that reads the browser's
+  address bar by view id (`url_bar` for Chromium/Vanadium, `mozac_browser_toolbar_url_view` for Firefox/Tor...) and the
+  app in front; `Usage.fromBar` turns the bar text into an address (tested by `BarSpec`). `Limits.web` leaves a used-up
+  site at once (GLOBAL_ACTION_BACK, home after 4 tries in 10 s). Vanadium screenshots come out black (secure windows):
+  read its address with `uiautomator dump`. An APK installed from a file gets "Restricted setting" for usage access and
+  accessibility; on the test phone `adb shell appops set io.github.junkers4.blackbreak ACCESS_RESTRICTED_SETTINGS allow`.

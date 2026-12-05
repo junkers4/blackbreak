@@ -5,6 +5,14 @@ and versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
+Websites on the phone.
+
+- Android: time per website and website limits without a browser extension (Chromium browsers on Android take none). An optional accessibility service reads only the browser's address bar (Vanadium, Chrome, Firefox, Tor Browser, Brave, Edge, Samsung Internet, DuckDuckGo); `Add a website limit` offers the whole web, today's sites or a typed site; a used-up site is left as soon as its address shows (the browser goes back a page) with `TIME'S UP`. Verified on a Pixel 9a with GrapheneOS and Vanadium.
+- Android: when Android refuses a permission as a *Restricted setting* (an APK installed from a file), the app says how to allow it and opens App info.
+- Android: a `5 min a day` limit; texts without `;`, which the pixel font lacks.
+
 ## [0.5.0] - 2026-12-02
 
 Usage and limits, and a browser extension for websites.

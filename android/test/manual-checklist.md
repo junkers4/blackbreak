@@ -53,4 +53,13 @@ Test over an ordinary app (Calculator): Settings and the notification shade hide
 - [ ] The dialer, Settings and the launcher are not in the `Add a limit` list.
 - [ ] A WhatsApp call with WhatsApp at its limit: nothing closes during the call; it closes after the call.
 - [ ] Force stop and reopen: today's minutes and the limits stay.
-- [ ] Firefox for Android with the add-on blocks `site:youtube.com` after its minutes; Chrome can only be limited as an app.
+- [ ] Firefox for Android with the add-on blocks `site:youtube.com` after its minutes.
+
+## Websites (accessibility service)
+- [ ] With counting on and the service off, `Allow BlackBreak to read the browser's address` shows; it opens Accessibility.
+- [ ] An APK installed from a file: Android refuses with *Restricted setting*; the hint and `Open App info` show; after `Allow restricted settings` the service turns on.
+- [ ] Vanadium on example.com: `Websites today: example.com …` grows; typing a search in the bar counts nothing.
+- [ ] `Add a website limit` lists `Whole web` and today's sites; typing `example.com` and `Limit this site` → minutes.
+- [ ] example.com at a 5 min limit: `example.com: 1 min left`, then `TIME'S UP`, the tab goes back a page, the browser stays.
+- [ ] Typing example.com again in the bar: `TIME'S UP` at once, the tab is back on the previous page.
+- [ ] Verified 2026-12-05 on the Pixel 9a (GrapheneOS, Android 17, Vanadium): counting, the 5 min limit, leaving on load.
