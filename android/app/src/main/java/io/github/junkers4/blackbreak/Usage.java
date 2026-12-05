@@ -79,6 +79,21 @@ public final class Usage {
         return host.isEmpty() ? null : new String[] {host, path};
     }
 
+    /** A phone browser's address bar text as an address: "youtube.com/x" gets https://; a search being typed is none. */
+    public static String fromBar(String text) {
+        if (text == null)
+            return null;
+        String t = text.trim();
+        if (t.isEmpty() || t.contains(" ") || t.startsWith("about:") || t.startsWith("chrome:"))
+            return null;
+        String low = t.toLowerCase(Locale.ROOT);
+        if (low.startsWith("http://") || low.startsWith("https://"))
+            return t;
+        int slash = t.indexOf('/');
+        String host = slash < 0 ? t : t.substring(0, slash);
+        return host.contains(".") && host.matches("[A-Za-z0-9.:-]+") ? "https://" + t : null;
+    }
+
     /** "app:x", "site:host", "page:host/path" or "web", normalised; null when the text is none of them. */
     public static String targetKey(String text) {
         if (text == null)

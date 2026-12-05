@@ -63,7 +63,7 @@ Two copies of the exe keep each other alive, and a break that was running contin
 
 The app has one screen: the next break, pause buttons and the options. Download `blackbreak-android-vX.Y.Z.apk`,
 open the app and tap `Allow BlackBreak to show over other apps`. That is the only permission needed (plus
-notifications, for the quiet "BlackBreak is on" entry). No accessibility service. The break is a window drawn over
+notifications, for the quiet "BlackBreak is on" entry). The break is a window drawn over
 other apps; it starts again after a restart. A phone call always waits.
 
 <p>
@@ -95,11 +95,15 @@ tomorrow. The day's pause does not pause limits. Nothing leaves the device.
   windows are closed; Explorer, Task Manager and the sign-in screens never are.
 - **Android:** the `Limits` section (needs Usage access). The phone goes to the home screen and the app is ended;
   nothing is closed during a call, and the dialer, Settings and the home screen can never get a limit.
-  *Written, not yet tried on a phone.*
+  Websites on the phone need no extension: `Add a website limit` (the whole web, today's sites, or type one in)
+  after allowing BlackBreak in Settings, Accessibility. It reads only the browser's address bar; a used-up site
+  is left at once (the browser goes back a page) with `TIME'S UP`. Works in Vanadium, Chrome, Firefox, Tor Browser,
+  Brave, Edge, Samsung Internet and DuckDuckGo. If Android says *Restricted setting* (an APK installed from a
+  file), open App info, the menu at the top, `Allow restricted settings`, and try again.
 - **Websites:** the BlackBreak browser extension, `blackbreak-chromium-vX.Y.Z.zip` for Chrome, Edge and Brave
   (unzip, `chrome://extensions`, Developer mode, `Load unpacked`) and `blackbreak-firefox-vX.Y.Z.zip` for
   Firefox and Firefox for Android (release Firefox installs only signed add-ons: until it is signed, load it in
-  `about:debugging` or use Firefox Developer Edition). Chrome on Android runs no extensions; limit it as an app.
+  `about:debugging` or use Firefox Developer Edition). On Android the app itself limits websites (above).
 
 Design: `docs/superpowers/specs/2026-12-01-usage-limits-design.md`.
 

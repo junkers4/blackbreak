@@ -26,9 +26,10 @@ public final class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Item status, setup, cancel, call, media, apps, usage, test, today;
-    private LinearLayout appList, limitList, pickList, minuteList;
-    private Item countSwitch, todayUse, addLimit, limitNote;
-    private String limitsShown = "", pickedPkg;
+    private LinearLayout appList, limitList, pickList, siteList, minuteList;
+    private Item countSwitch, todayUse, todaySites, addLimit, addSite, limitNote, webSetup, restricted, appInfo;
+    private android.widget.EditText siteField;
+    private String limitsShown = "", picked;
     private final List<Item> appRows = new ArrayList<>();
     private final List<Item> toggles = new ArrayList<>();
     private final List<Item> pauses = new ArrayList<>();
@@ -132,6 +133,7 @@ public final class MainActivity extends Activity {
             }
         };
         column.addView(usage, lp(gap / 2));
+        restrictedHint(column, gap);
         column.addView(new Item(this, "While a chosen app is on screen, the break waits for it and never covers it. Good for navigation.", Pixel.DIM, Item.PLAIN), lp(gap));
 
         limitsSection(column, gap);
@@ -201,53 +203,74 @@ public final class MainActivity extends Activity {
     // Limits: count the time per app, today's apps, the limits, and adding one (app, then minutes).
     private void limitsSection(LinearLayout column, int gap) {
         column.addView(new Item(this, "Limits", Pixel.GOLD, Item.HEAD), lp(gap / 2));
-        countSwitch = toggle(Limits.ON, "Count time per app", Item.SINGLE);
+        countSwitch = toggle(Limits.ON, tr("Count time per app and website", "Počítať čas v appkách a na weboch"), Item.SINGLE);
         column.addView(countSwitch, lp(gap / 2));
         todayUse = new Item(this, "", Pixel.WHITE, Item.CARD);
         column.addView(todayUse, lp(gap / 2));
+        todaySites = new Item(this, "", Pixel.WHITE, Item.CARD);
+        column.addView(todaySites, lp(gap / 2));
+        webSetup = new Item(this, tr("Allow BlackBreak to read the browser's address (Accessibility), for websites",
+            "Povoľ BlackBreaku čítať adresu v prehliadači (Dostupnosť), kvôli webom"), Pixel.GOLD, Item.ROW);
+        webSetup.pos = Item.SINGLE;
+        webSetup.action = () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        column.addView(webSetup, lp(gap / 2));
         limitList = new LinearLayout(this);
         limitList.setOrientation(LinearLayout.VERTICAL);
         column.addView(limitList, lp(gap / 2));
         addLimit = new Item(this, "Add a limit", Pixel.WHITE, Item.ROW);
-        addLimit.pos = Item.SINGLE;
+        addLimit.pos = Item.FIRST;
         addLimit.action = () -> {
-            boolean open = pickList.getVisibility() == View.VISIBLE || minuteList.getVisibility() == View.VISIBLE;
-            minuteList.setVisibility(View.GONE);
-            if (open) {
-                pickList.setVisibility(View.GONE);
-            } else {
+            boolean open = pickList.getVisibility() == View.VISIBLE;
+            closePickers();
+            if (!open) {
                 if (pickList.getChildCount() == 0)
                     listPick();
                 pickList.setVisibility(View.VISIBLE);
             }
             refresh();
         };
-        column.addView(addLimit, lp(gap / 2));
+        column.addView(addLimit, lp(0));
+        addSite = new Item(this, "", Pixel.WHITE, Item.ROW);
+        addSite.pos = Item.LAST;
+        addSite.action = () -> {
+            boolean open = siteList.getVisibility() == View.VISIBLE;
+            closePickers();
+            if (!open) {
+                listSites();
+                siteList.setVisibility(View.VISIBLE);
+            }
+            refresh();
+        };
+        column.addView(addSite, lp(gap / 2));
         pickList = new LinearLayout(this);
         pickList.setOrientation(LinearLayout.VERTICAL);
         pickList.setVisibility(View.GONE);
         column.addView(pickList, lp(gap / 2));
+        siteList = new LinearLayout(this);
+        siteList.setOrientation(LinearLayout.VERTICAL);
+        siteList.setVisibility(View.GONE);
+        column.addView(siteList, lp(gap / 2));
         minuteList = new LinearLayout(this);
         minuteList.setOrientation(LinearLayout.VERTICAL);
         minuteList.setVisibility(View.GONE);
-        String[] labels = {"15 min a day", "30 min a day", "1 hour a day", "2 hours a day", "3 hours a day"};
-        long[] minutes = {15, 30, 60, 120, 180};
+        String[] labels = {"5 min a day", "15 min a day", "30 min a day", "1 hour a day", "2 hours a day", "3 hours a day"};
+        long[] minutes = {5, 15, 30, 60, 120, 180};
         for (int i = 0; i < labels.length; i++) {
             final long min = minutes[i];
             Item m = new Item(this, labels[i], Pixel.WHITE, Item.ROW);
             m.pos = i == 0 ? Item.FIRST : i == labels.length - 1 ? Item.LAST : Item.MIDDLE;
             m.action = () -> {
-                String r = Limits.set(this, pickedPkg, min);
+                String r = Limits.setTarget(this, picked, min);
                 limitNote.setText("tomorrow".equals(r) ? "Higher than today's limit: it holds from tomorrow."
-                    : r == null ? "This app cannot get a limit." : "The limit holds now.");
+                    : r == null ? "This cannot get a limit." : "The limit holds now.");
                 minuteList.setVisibility(View.GONE);
                 refresh();
             };
             minuteList.addView(m, lp(0));
         }
         column.addView(minuteList, lp(gap / 2));
-        limitNote = new Item(this, "When the minutes of a limit are used up, the app is closed until midnight. "
-            + "A lower limit holds at once; a higher one, or removing one, from tomorrow. Tap a limit to remove it.",
+        limitNote = new Item(this, "When the minutes of a limit are used up, the app is closed until midnight, "
+            + "a website is left (the browser goes back a page). A lower limit holds at once, a higher one, or removing one, from tomorrow. Tap a limit to remove it.",
             Pixel.DIM, Item.PLAIN);
         column.addView(limitNote, lp(gap));
     }
@@ -261,7 +284,7 @@ public final class MainActivity extends Activity {
             Item t = new Item(this, Apps.label(this, pkg), Pixel.WHITE, Item.ROW);
             t.pos = pkgs.size() == 1 ? Item.SINGLE : i == 0 ? Item.FIRST : i == pkgs.size() - 1 ? Item.LAST : Item.MIDDLE;
             t.action = () -> {
-                pickedPkg = pkg;
+                picked = "app:" + pkg;
                 pickList.setVisibility(View.GONE);
                 minuteList.setVisibility(View.VISIBLE);
                 limitNote.setText("A limit for " + Apps.label(this, pkg) + ":");
@@ -271,16 +294,113 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private static String tr(String en, String sk) {
+        return Limits.slovak() ? sk : en;
+    }
+
+    private void closePickers() {
+        pickList.setVisibility(View.GONE);
+        siteList.setVisibility(View.GONE);
+        minuteList.setVisibility(View.GONE);
+        hideKeyboard();
+    }
+
+    private void hideKeyboard() {
+        android.view.inputmethod.InputMethodManager im =
+            (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (im != null && siteField != null)
+            im.hideSoftInputFromWindow(siteField.getWindowToken(), 0);
+    }
+
+    // "Restricted setting": Android refuses usage access and accessibility to an app installed from a
+    // file until it is allowed in App info, menu, "Allow restricted settings".
+    private void restrictedHint(LinearLayout column, int gap) {
+        restricted = new Item(this, tr("Android says Restricted setting? Open App info, tap the menu (three dots) "
+            + "at the top, Allow restricted settings, then try again.",
+            "Android píše Obmedzené nastavenie? Otvor Info o aplikácii, hore ponuku (tri bodky), "
+            + "Povoliť obmedzené nastavenia, potom to skús znova."), Pixel.DIM, Item.PLAIN);
+        column.addView(restricted, lp(gap / 2));
+        appInfo = new Item(this, tr("Open App info", "Otvoriť Info o aplikácii"), Pixel.WHITE, Item.ROW);
+        appInfo.pos = Item.SINGLE;
+        appInfo.action = () -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            android.net.Uri.parse("package:" + getPackageName())));
+        column.addView(appInfo, lp(gap / 2));
+    }
+
+    // A website limit: the whole web, today's sites, or a site typed in.
+    private void listSites() {
+        siteList.removeAllViews();
+        List<String> keys = new ArrayList<>();
+        keys.add("web");
+        keys.addAll(Limits.siteKeys(this, 12));
+        for (int i = 0; i < keys.size(); i++) {
+            final String key = keys.get(i);
+            Item t = new Item(this, Limits.name(this, key), Pixel.WHITE, Item.ROW);
+            t.pos = i == 0 ? Item.FIRST : Item.MIDDLE;
+            t.action = () -> pickMinutes(key);
+            siteList.addView(t, lp(0));
+        }
+        siteField = new android.widget.EditText(this);
+        siteField.setSingleLine(true);
+        siteField.setHint(tr("or type: youtube.com", "alebo napíš: youtube.com"));
+        siteField.setTextColor(Pixel.WHITE);
+        siteField.setHintTextColor(Pixel.LOW_BLUE);
+        siteField.setTypeface(android.graphics.Typeface.MONOSPACE);
+        siteField.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        siteField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        android.graphics.drawable.GradientDrawable box = new android.graphics.drawable.GradientDrawable();
+        box.setColor(Pixel.BG);
+        box.setStroke(unit, Pixel.BLUE);
+        siteField.setBackground(box);
+        siteField.setPadding(unit * 5, unit * 4, unit * 5, unit * 4);
+        siteList.addView(siteField, lp(0));
+        Item ok = new Item(this, tr("Limit this site", "Limit pre tento web"), Pixel.WHITE, Item.ROW);
+        ok.pos = Item.LAST;
+        Runnable typed = () -> {
+            String text = siteField.getText().toString().trim();
+            String v = text.replaceFirst("^[a-zA-Z]+://", "").replaceFirst("/+$", "");
+            String key = v.isEmpty() ? null : Usage.targetKey((v.contains("/") ? "page:" : "site:") + v);
+            if (key == null) {
+                limitNote.setText(tr("Type a site like youtube.com.", "Napíš web, napríklad youtube.com."));
+                return;
+            }
+            hideKeyboard();
+            pickMinutes(key);
+        };
+        ok.action = typed;
+        siteField.setOnEditorActionListener((v, id, ev) -> {
+            typed.run();
+            return true;
+        });
+        siteList.addView(ok, lp(0));
+    }
+
+    private void pickMinutes(String key) {
+        picked = key;
+        siteList.setVisibility(View.GONE);
+        minuteList.setVisibility(View.VISIBLE);
+        limitNote.setText(tr("A limit for ", "Limit pre ") + Limits.name(this, key) + ":");
+        refresh();
+    }
+
     private void refreshLimits() {
         boolean on = Limits.on(this);
         addLimit.setEnabled(on);
-        addLimit.setText(pickList.getVisibility() == View.VISIBLE || minuteList.getVisibility() == View.VISIBLE
-            ? "Cancel" : "Add a limit");
+        addSite.setEnabled(on);
+        addLimit.setText(pickList.getVisibility() == View.VISIBLE ? "Cancel" : "Add an app limit");
+        addSite.setText(siteList.getVisibility() == View.VISIBLE ? tr("Cancel", "Zrušiť")
+            : tr("Add a website limit", "Pridať limit na web"));
+        boolean web = WebWatch.on(this);
+        webSetup.setVisibility(on && !web ? View.VISIBLE : View.GONE);
         todayUse.setVisibility(on ? View.VISIBLE : View.GONE);
+        todaySites.setVisibility(on && web ? View.VISIBLE : View.GONE);
         if (!on)
             return;
         List<String> top = Limits.today(this, 5);
         todayUse.setText(top.isEmpty() ? "Today: nothing counted yet" : "Today: " + android.text.TextUtils.join(", ", top));
+        List<String> sites = Limits.sites(this, 5);
+        todaySites.setText(sites.isEmpty() ? tr("Websites today: none yet", "Weby dnes: zatiaľ nič")
+            : tr("Websites today: ", "Weby dnes: ") + android.text.TextUtils.join(", ", sites));
         Usage u = Limits.usage(this);
         java.util.Map<String, Long> lim = u.limits();
         java.util.Map<String, Usage.Pending> pend = u.pending();
@@ -289,15 +409,15 @@ public final class MainActivity extends Activity {
         List<String> texts = new ArrayList<>();
         List<String> pkgs = new ArrayList<>();
         for (String k : keys) {
-            if (!k.startsWith("app:"))
+            if (k.startsWith("app:") && Limits.never(this).contains(k.substring(4)))
                 continue;
-            String pkg = k.substring(4);
+            String pkg = k;
             Long min = lim.get(k);
             Usage.Pending p = pend.get(k);
-            String t = Apps.label(this, pkg) + ": " + (min == null ? "no limit yet" : min + " min a day")
+            String t = Limits.name(this, k) + ": " + (min == null ? "no limit yet" : min + " min a day")
                 + ", used " + Limits.duration(u.used(k));
             if (p != null)
-                t += p.minutes == null ? "; no limit from tomorrow" : "; " + p.minutes + " min from tomorrow";
+                t += p.minutes == null ? ", no limit from tomorrow" : ", " + p.minutes + " min from tomorrow";
             texts.add(t);
             pkgs.add(pkg);
         }
@@ -311,8 +431,8 @@ public final class MainActivity extends Activity {
             Item row = new Item(this, texts.get(i), Pixel.WHITE, Item.ROW);
             row.pos = texts.size() == 1 ? Item.SINGLE : i == 0 ? Item.FIRST : i == texts.size() - 1 ? Item.LAST : Item.MIDDLE;
             row.action = () -> {
-                Limits.set(this, pkg, null);
-                limitNote.setText("Removed from tomorrow; today the limit still holds.");
+                Limits.setTarget(this, pkg, null);
+                limitNote.setText("Removed from tomorrow. Today the limit still holds.");
                 refresh();
             };
             limitList.addView(row, lp(0));
@@ -361,6 +481,9 @@ public final class MainActivity extends Activity {
             : names.isEmpty() ? "Choose apps a break never covers" : "Never covers: " + android.text.TextUtils.join(", ", names));
         usage.setVisibility((!names.isEmpty() || Limits.on(this)) && !Apps.allowed(this) ? View.VISIBLE : View.GONE);
         refreshLimits();
+        boolean blocked = usage.getVisibility() == View.VISIBLE || webSetup.getVisibility() == View.VISIBLE;
+        restricted.setVisibility(blocked ? View.VISIBLE : View.GONE);
+        appInfo.setVisibility(blocked ? View.VISIBLE : View.GONE);
         if (svc == null) {
             status.setText(allowed() ? "BlackBreak is starting" : "BlackBreak is off");
             for (Item p : pauses)
@@ -469,6 +592,7 @@ public final class MainActivity extends Activity {
             paint.setAntiAlias(false);
             if (kind == ROW || kind == SWITCH)
                 setClickable(true);
+            setDefaultFocusHighlightEnabled(false); // the pressed row turns red itself
         }
 
         void setText(String t) {
